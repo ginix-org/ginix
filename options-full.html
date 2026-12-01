@@ -13262,6 +13262,52 @@
   
   <li>
     <details class="toc-category">
+      <summary title="services.ntpdate">
+        <span>services.ntpdate</span>
+        <span class="toc-count">4</span>
+      </summary>
+      <ul>
+        
+
+        
+        <li>
+          <a href='#option-services.ntpdate.enable' title="services.ntpdate.enable">
+            enable
+            
+            
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-services.ntpdate.package' title="services.ntpdate.package">
+            package
+            
+            
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-services.ntpdate.servers' title="services.ntpdate.servers">
+            servers
+            
+            
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-services.ntpdate.writeRtc' title="services.ntpdate.writeRtc">
+            writeRtc
+            
+            
+          </a>
+        </li>
+        
+      </ul>
+    </details>
+  </li>
+  
+  <li>
+    <details class="toc-category">
       <summary title="services.nvidia-persistenced">
         <span>services.nvidia-persistenced</span>
         <span class="toc-count">6</span>
@@ -42508,6 +42554,78 @@ group.</p>
   </dl>
   <dl class="option-details option-sources">
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/nix-daemon" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/nix-daemon&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-services.ntpdate.enable">
+  <h3 class="option-name">
+    <a href="#option-services.ntpdate.enable" class="option-anchor">services.ntpdate.enable</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether to set the system clock once at boot from NTP, with busybox's <code>ntpd -q</code>.</p>
+<p>For a machine whose real-time clock can lose its time - a battery run flat, a board with
+no backup cell - and which has no need for a daemon keeping it in step afterwards. One
+which does should enable <code>services.chrony</code> instead.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/ntpdate" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/ntpdate&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-services.ntpdate.package">
+  <h3 class="option-name">
+    <a href="#option-services.ntpdate.package" class="option-anchor">services.ntpdate.package</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The busybox providing <code>ntpd</code> and <code>hwclock</code>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>package</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">busybox</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/ntpdate" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/ntpdate&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-services.ntpdate.servers">
+  <h3 class="option-name">
+    <a href="#option-services.ntpdate.servers" class="option-anchor">services.ntpdate.servers</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The NTP servers to ask, each passed as one <code>-p</code>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>non-empty (list of string)</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">pool.ntp.org</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/ntpdate" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/ntpdate&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-services.ntpdate.writeRtc">
+  <h3 class="option-name">
+    <a href="#option-services.ntpdate.writeRtc" class="option-anchor">services.ntpdate.writeRtc</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether to write the time back to the real-time clock, in UTC, once it is set - so the
+next boot starts from it rather than from whatever the clock had reset to.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">true</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/ntpdate" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/ntpdate&gt;</a></code></dd>
   </dl>
 </div>
 <div class="option" id="option-services.nvidia-persistenced.enable">

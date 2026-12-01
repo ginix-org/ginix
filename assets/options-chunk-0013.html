@@ -1867,13 +1867,16 @@ group.</p>
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/nix-daemon" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/nix-daemon&gt;</a></code></dd>
   </dl>
 </div>
-<div class="option" id="option-services.nvidia-persistenced.enable">
+<div class="option" id="option-services.ntpdate.enable">
   <h3 class="option-name">
-    <a href="#option-services.nvidia-persistenced.enable" class="option-anchor">services.nvidia-persistenced.enable</a>
+    <a href="#option-services.ntpdate.enable" class="option-anchor">services.ntpdate.enable</a>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to enable <a href="https://docs.nvidia.com/deploy/driver-persistence/persistence-daemon.html">nvidia-persistenced</a> as a system service.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to set the system clock once at boot from NTP, with busybox's <code>ntpd -q</code>.</p>
+<p>For a machine whose real-time clock can lose its time - a battery run flat, a board with
+no backup cell - and which has no need for a daemon keeping it in step afterwards. One
+which does should enable <code>services.chrony</code> instead.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -1881,23 +1884,23 @@ group.</p>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/nvidia-persistenced" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/nvidia-persistenced&gt;</a></code></dd>
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/ntpdate" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/ntpdate&gt;</a></code></dd>
   </dl>
 </div>
-<div class="option" id="option-services.nvidia-persistenced.package">
+<div class="option" id="option-services.ntpdate.package">
   <h3 class="option-name">
-    <a href="#option-services.nvidia-persistenced.package" class="option-anchor">services.nvidia-persistenced.package</a>
+    <a href="#option-services.ntpdate.package" class="option-anchor">services.ntpdate.package</a>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>The package to use for <code>nvidia-persistenced</code>.</p>
+  <div class="option-description"><html><head></head><body><p>The busybox providing <code>ntpd</code> and <code>hwclock</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>package</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">config</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">hardware</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">nvidia</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">package</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">persistenced</span></code></pre></body></html>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">busybox</span></code></pre></body></html>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/nvidia-persistenced" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/nvidia-persistenced&gt;</a></code></dd>
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/ntpdate" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/ntpdate&gt;</a></code></dd>
   </dl>
 </div>
