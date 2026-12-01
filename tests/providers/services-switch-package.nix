@@ -81,11 +81,12 @@ in
         #
         # waited for rather than asserted outright: this is a question about whether the machine
         # is alive, not about how quickly it got there, and the boot can still be finishing when
-        # a switch is run this early. Asserted instantly, a boot which was merely slow - thirty
-        # seconds behind a `network-online` with no route to find - read exactly like one which
-        # had died.
+        # a switch is run this early. Asserted instantly, a boot which was merely slow read
+        # exactly like one which had died.
+        #
+        # Not `network-online`: this VM's network has no gateway, so there is no default route
+        # and that unit, which waits for one without bound, never becomes ready here.
         machine.wait_for_file("/run/providers-services/tmpfiles-setup.ready", timeout=120)
-        machine.wait_for_file("/run/providers-services/network-online.ready", timeout=120)
 
         pid1 = machine.succeed("ps -p 1 -o comm=").strip()
         print(f"pid 1: {pid1}")

@@ -24,7 +24,8 @@ let
   # entering the configured runlevel until every `task`/`run` stanza valid in S has completed,
   # which is a second synchronization barrier the graph did not ask for: it would make finit's
   # own "entering runlevel N" wait on whichever early task happens to be slowest -
-  # `network-online`'s five second timeout, for instance - rather than on nothing at all. The
+  # `network-online` on a machine with no route, which waits for as long as there is none -
+  # rather than on nothing at all. The
   # graph already carries every ordering constraint that matters via `conditions`, so nothing
   # here needs runlevel S to mean anything; landing in the configured runlevel as fast as finit
   # can manage and letting the graph take it from there is the point.

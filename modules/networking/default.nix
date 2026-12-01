@@ -115,18 +115,18 @@ in
     # which does not complete until the kernel has a default route - anything which needs the
     # network requires this, on every implementation.
     #
-    # Bounded, and deliberately: an unsatisfied finit condition meant the service never started
-    # and the boot carried on, but a unit is something its dependants wait for. A machine with
-    # no network would otherwise hold them for as long as it stayed up, where before it simply
-    # ran without them.
+    # Unbounded, as the finit condition it replaces is: a unit which requires it starts once
+    # there is a route, and on a machine with no network it does not start at all - which is
+    # what an unsatisfied `net/route/default` meant too.
     #
-    # Bounded at five seconds and not thirty, which is what it was first written as. Nothing in
-    # the boot was exempt from being waited for: this sat in an early tier, so the next waited
-    # for it, and so did everything after - which meant that on a machine with no default
-    # route, and that includes every test VM, the console appeared half a minute after the
-    # machine was otherwise up. Five seconds covers a DHCP lease on a network which is there;
-    # a daemon whose network arrives later has to cope with that anyway, since nothing
-    # guarantees the route stays up once it has been seen.
+    # It was bounded, first at thirty seconds and then five, while the boot was tiers and this
+    # sat in an early one: everything after it waited, the console included, so a machine with
+    # no route - every test VM among them - came up late for a check that had already failed.
+    # There are no tiers now and nothing waits for this unless it requires it, so a bound only
+    # bought the other failure: units which need the network starting without one.
+    #
+    # What it still does not promise is that the route stays: it is seen once, and a daemon has
+    # to cope with losing it afterwards, as it always has.
     environment.etc = {
       hostname.text = cfg.hostName + "\n";
 
