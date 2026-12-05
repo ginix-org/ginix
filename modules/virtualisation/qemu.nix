@@ -130,7 +130,14 @@ let
     ++ [
       "-append"
       (toString (
-        config.boot.kernelParams ++ cfg.kernelParams ++ [ "init=${config.system.topLevel}/init" ]
+        config.boot.kernelParams
+        ++ cfg.kernelParams
+        ++ [
+          # the same spelling the bootspec writes: relative to the filesystem the kernel mounts
+          "init=${config.boot.kernelStorePath}${
+            lib.removePrefix builtins.storeDir "${config.system.topLevel}"
+          }/init"
+        ]
       ))
     ];
   };

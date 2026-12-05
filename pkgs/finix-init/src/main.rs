@@ -400,12 +400,14 @@ fn main() {
     // than a /proc that is not there.
     ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC);
 
-    let system = match find_system() {
-        Some(s) => s,
+    let Boot { system, here } = match find_system() {
+        Some(b) => b,
         None => rescue("cannot tell which system to activate: no finix_system= or init= on the kernel command line"),
     };
 
-    let config = match read_config(&system) {
+    // read through `here` rather than `system`: before the pivot the store may only be reachable
+    // the way the kernel reached it, and `system` names where it will be, not where it is yet.
+    let config = match read_config(&here) {
         Ok(c) => c,
         Err(e) => rescue(&format!("{e}")),
     };
@@ -515,24 +517,44 @@ fn is_mounted(target: &str) -> bool {
     here.dev() != up.dev()
 }
 
-/// The toplevel whose configuration this boot is.
+/// The toplevel this boot is, under the two names it has during it.
 ///
-/// `finix_system=` is the direct statement of it. `init=` is the fallback, and is what
-/// finix-activate used: the kernel leaves it on the command line even when it exec'd something
-/// else, so the closure can be recovered from the directory holding the init that was named.
-fn find_system() -> Option<PathBuf> {
+/// `system` is the real one, `finix_system=` on the command line: what the closure is called once
+/// the store is mounted where it belongs, and so what activation runs out of and what
+/// /run/current-system points to. `init=` is the fallback, and is what finix-activate used: the
+/// kernel leaves it on the command line even when it exec'd something else, so the closure can be
+/// recovered from the directory holding the init that was named.
+///
+/// `here` is the same toplevel as it can be reached right now, which is the directory holding
+/// `init=`. With an initrd, or a root the kernel mounted itself, the two are identical. Under a
+/// tmpfs root they are not: the kernel was handed the store's own filesystem as `/`, so `init=` is
+/// spelled relative to it - /store/...-finix-system/init for a subvolume mounted at /nix - and
+/// /nix/store does not exist until `mount_all` has made it. Everything read before then is read
+/// through `here`.
+struct Boot {
+    system: PathBuf,
+    here: PathBuf,
+}
+
+fn find_system() -> Option<Boot> {
     let cmdline = fs::read_to_string("/proc/cmdline").ok()?;
 
-    let mut from_init = None;
+    let mut named = None;
+    let mut from_init: Option<PathBuf> = None;
     for param in cmdline.split_whitespace() {
         if let Some(v) = param.strip_prefix("finix_system=") {
-            return Some(PathBuf::from(v));
+            named.get_or_insert_with(|| PathBuf::from(v));
         }
         if let Some(v) = param.strip_prefix("init=") {
             from_init = Path::new(v).parent().map(Path::to_path_buf);
         }
     }
-    from_init
+
+    let system = named.or_else(|| from_init.clone())?;
+    let here = from_init
+        .filter(|d| d.join("finix-init.json").exists())
+        .unwrap_or_else(|| system.clone());
+    Some(Boot { system, here })
 }
 
 fn read_config(system: &Path) -> Result<Config, String> {

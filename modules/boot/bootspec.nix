@@ -48,12 +48,17 @@ let
           # toplevel, which is true today and is not a thing PID 1 should have to rely on. On the
           # direct path `init=` is a path relative to the store device. The inference stays as the
           # fallback, so a bootloader which does not carry this still boots.
+          #
+          # `init` is spelled from `boot.kernelStorePath` rather than as $out/init: the kernel
+          # resolves it against the filesystem it mounted, and under a tmpfs root that is the
+          # store's own filesystem, where the store need not be at /nix/store. Done in jq because
+          # the toplevel is only a placeholder here; everywhere else it is the plain store path.
           toplevelInjector =
             lib.escapeShellArgs [
               "${pkgs.buildPackages.jq}/bin/jq"
               ''
                 ."org.nixos.bootspec.v1".toplevel = $toplevel |
-                ."org.nixos.bootspec.v1".init = $init |
+                ."org.nixos.bootspec.v1".init = $storePath + ($toplevel | ltrimstr($storeDir)) + "/init" |
                 ."org.nixos.bootspec.v1".kernelParams += [ "finix_system=" + $toplevel ]
               ''
               "--sort-keys"
@@ -61,8 +66,11 @@ let
               "toplevel"
               "${placeholder "out"}"
               "--arg"
-              "init"
-              "${placeholder "out"}/init"
+              "storeDir"
+              builtins.storeDir
+              "--arg"
+              "storePath"
+              config.boot.kernelStorePath
             ]
             + " < ${json}";
 
