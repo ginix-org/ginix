@@ -6,12 +6,12 @@
 # to the declared tmpfs once it is running. That is the last thing a stage 1 was still needed
 # for, and this is the only path on which `pivot_root` runs at all.
 #
-# The disk is macbook's layout, which is the arrangement that makes this worth testing: the store
-# is on a btrfs subvolume, so what the kernel is given is the view *above* it. The top level is
-# where /nix/store/... is spelled the way the bootspec spells it, and the bootspec's spelling is
-# not negotiable - `init=` is an absolute store path which the kernel resolves before any of this
-# runs. Mounting the subvolume itself puts the store at store/..., and the machine panics on an
-# init it was handed the correct path to.
+# The store is on a btrfs subvolume called `@nix`, which is a name taken from the installers that
+# make these layouts and not from its mountpoint. The kernel is handed that subvolume as declared,
+# `rootflags=subvol=@nix`, and `init=` is spelled relative to it: /store/...-finix-system/init.
+# It used to be handed a "lifted" view in which the store was still at /nix/store, which only
+# exists when the subvolume is named `nix` - `@nix` lifted to the top level, where the store is at
+# @nix/store, and the machine panicked with ENOENT on its init.
 {
   name = "no-initrd-tmpfs";
 
@@ -34,7 +34,7 @@
         ];
       };
 
-      # the store, on a subvolume with a top level above it to mount in its place.
+      # the store, on a subvolume not named after its mountpoint.
       #
       # `neededForBoot` is not decoration here: the kernel's mount is scaffolding and is detached
       # once the pivot is done, so this entry is the only thing that puts the store back - which
@@ -42,7 +42,10 @@
       fileSystems."/nix" = {
         device = "/dev/vda";
         fsType = "btrfs";
-        options = [ "subvol=nix" ];
+        options = [
+          "subvol=@nix"
+          "noatime"
+        ];
         neededForBoot = true;
         noCheck = true;
       };
@@ -65,9 +68,10 @@
             truncate -s 3G $out
 
             # --subvol is what makes this the layout under test rather than a tree of plain
-            # directories: `nix` becomes a subvolume of the top level, so the machine's own
-            # `subvol=nix` can mount it and the kernel can mount the level above it.
-            mkfs.btrfs -L finix-store --rootdir root --subvol rw:nix $out
+            # directories: `@nix` becomes a subvolume of the top level, and there is no `nix`
+            # beside it for a path to resolve through by accident.
+            mv root/nix root/@nix
+            mkfs.btrfs -L finix-store --rootdir root --subvol rw:@nix $out
           '';
     };
 
@@ -75,13 +79,18 @@
     machine.start()
     machine.wait_until_succeeds("test -e /etc/passwd", timeout=300)
 
-    with subtest("the kernel was given the view above the store, not the store's subvolume"):
-        # the machine says subvol=nix for /nix and the kernel is handed the same device, so the
-        # one thing that must not appear is that option on the command line: `init=` is absolute,
-        # and inside the subvolume there is no /nix/store to resolve it against.
-        machine.fail("grep -q 'rootflags' /proc/cmdline")
+    with subtest("the kernel was given the store's subvolume, and init= relative to it"):
+        # the machine says subvol=@nix for /nix, and that is what the kernel mounts. `init=` is
+        # spelled the way the store is reached inside it, which is the whole fix.
+        # and only the options the filesystem parses: `noatime` is a mount flag, which the kernel
+        # refuses as data, so it is left for finix-init's own mount of /nix
+        machine.succeed("grep -qE 'rootflags=subvol=@nix( |$)' /proc/cmdline")
         machine.succeed("grep -q 'rootfstype=btrfs' /proc/cmdline")
-        machine.succeed("grep -qE 'init=/nix/store/[^ ]*-finix-system/init' /proc/cmdline")
+        machine.succeed("grep -qE 'init=/store/[^ ]*-finix-system/init' /proc/cmdline")
+        machine.succeed("grep -qE 'finix_system=/nix/store/[^ ]*-finix-system' /proc/cmdline")
+
+    with subtest("the bootspec says the same as the command line"):
+        machine.succeed("grep -qE '\"init\": *\"/store/[^\"]*-finix-system/init\"' /run/current-system/boot.json")
 
     with subtest("btrfs is built in, derived from the filesystem the kernel mounts"):
         # and not from fileSystems."/", which is a tmpfs: that answer is not a block filesystem,
@@ -94,7 +103,7 @@
         machine.succeed("findmnt -no FSTYPE / | grep -qx tmpfs")
 
     with subtest("and the store is mounted where the machine asked for it"):
-        machine.succeed("grep -qE '^/dev/vda /nix btrfs .*subvol=/nix' /proc/mounts")
+        machine.succeed("grep -qE '^/dev/vda /nix btrfs .*noatime.*subvol=/@nix' /proc/mounts")
         machine.succeed("test -d /nix/store")
 
     with subtest("the scaffolding is gone"):

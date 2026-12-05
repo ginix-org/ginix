@@ -113,13 +113,12 @@ fn is_tmpfs(path: &str) -> bool {
 ///   - the tmpfs is mounted on a directory *of the current root*, which is whatever the kernel was
 ///     given. That leaves an empty `/.finix-root` behind on it, which is the price of having
 ///     somewhere to stand: pivot_root needs both paths to exist before either is the root.
-///   - the old root goes somewhere disposable rather than somewhere useful. It used to go to the
-///     store's own mount point, because the kernel was being given the store's own subvolume and
-///     moving it to /nix was what made /nix/store/... resolve. The kernel is given the view
-///     *above* that now - it has to be, since `init=` is an absolute store path which the kernel
-///     resolves before any of this runs - so moving it to /nix would put the store at
-///     /nix/nix/store. What puts the store at /nix is the configuration's own entry for it,
-///     mounted a step later with the options the machine asked for.
+///   - the old root goes somewhere disposable rather than somewhere useful. What the kernel mounted
+///     is the store's own filesystem, mounted as declared, so moving it to its mountpoint would
+///     look like the shortcut - but it would carry this binary's pre-pivot /proc and anything
+///     else under it along, and it was mounted with the kernel's flags rather than the entry's.
+///     What puts the store at /nix is the configuration's own entry for it, mounted a step later
+///     with the options the machine asked for.
 ///   - `chdir("/")` after, because pivot_root leaves the working directory on the old root, and a
 ///     process holding that would keep it busy.
 ///   - and then it is detached, which is the one part that cannot be left for later. Everything

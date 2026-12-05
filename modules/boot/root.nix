@@ -32,6 +32,48 @@ let
     "rw"
   ];
 
+  # and these it refuses outright, which is worse than ignoring them.
+  #
+  # `rootflags` is handed to the filesystem as its data string, the same as the last argument of
+  # mount(2). `noatime`, `nosuid` and the rest are not data: they are bits mount(8) moves into
+  # the flags word before calling mount(2), and the kernel's own root mount has no mount(8) in
+  # front of it. Passed as data, the VFS rejects them with EINVAL rather than let the filesystem
+  # see them, so `noatime` on the store's entry - which is on nearly every btrfs layout - made
+  # the root mount fail. The rest are mount(8)'s and fstab's own, and mean nothing to a kernel.
+  #
+  # Dropping them costs nothing on a tmpfs root: finix-init mounts the store again at its
+  # mountpoint with every option the entry asked for, flags included.
+  notData =
+    opt:
+    lib.elem opt [
+      "atime"
+      "noatime"
+      "diratime"
+      "nodiratime"
+      "relatime"
+      "norelatime"
+      "strictatime"
+      "nostrictatime"
+      "suid"
+      "nosuid"
+      "dev"
+      "nodev"
+      "exec"
+      "noexec"
+      "auto"
+      "noauto"
+      "nofail"
+      "user"
+      "nouser"
+      "users"
+      "owner"
+      "group"
+      "_netdev"
+    ]
+    || lib.hasPrefix "x-" opt
+    || lib.hasPrefix "X-" opt
+    || lib.hasPrefix "comment=" opt;
+
   # where the store is on the filesystem the kernel mounts, which is not always /nix/store.
   #
   # `init=` is a path the kernel resolves against whatever it mounted as `/`, before anything else
@@ -71,7 +113,7 @@ let
     if kernelRoot == null then
       [ ]
     else
-      lib.filter (opt: !(lib.elem opt ownFlags)) kernelRoot.options;
+      lib.filter (opt: !(lib.elem opt ownFlags) && !(notData opt)) kernelRoot.options;
 
   # what the kernel is handed as root=, which is not always what the machine wrote down.
   #
@@ -312,6 +354,21 @@ in
 {
   # what the kernel is told to mount, by fsType, for whoever has to build a kernel that can.
   #
+  # Internal: this module's own answer to "which filesystem does `root=` name", published
+  # because boot/kernel.nix needs it and deriving it twice would be deriving it differently.
+  # Null wherever this module emits no `root=` at all.
+  options.boot.kernelRootFsType = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    internal = true;
+    description = ''
+      The `fsType` of the filesystem named to the kernel as `root=`, or null where nothing is.
+
+      Normally `fileSystems."/"`. Where `/` is a tmpfs the kernel cannot mount it, so what it is
+      given is the filesystem holding the store and this is that one's type.
+    '';
+  };
+
   # Internal: where `init=` finds the store on the device `root=` names. Read by the bootspec and
   # by qemu's direct kernel boot, which both write `init=`, and which have to agree with this.
   options.boot.kernelStorePath = lib.mkOption {
@@ -326,21 +383,6 @@ in
       mounts the filesystem holding the store as declared, and the store is wherever it sits
       relative to that filesystem's mountpoint: /store for a filesystem at /nix, the empty
       string for one at /nix/store.
-    '';
-  };
-
-  # Internal: this module's own answer to "which filesystem does `root=` name", published
-  # because boot/kernel.nix needs it and deriving it twice would be deriving it differently.
-  # Null wherever this module emits no `root=` at all.
-  options.boot.kernelRootFsType = lib.mkOption {
-    type = lib.types.nullOr lib.types.str;
-    default = null;
-    internal = true;
-    description = ''
-      The `fsType` of the filesystem named to the kernel as `root=`, or null where nothing is.
-
-      Normally `fileSystems."/"`. Where `/` is a tmpfs the kernel cannot mount it, so what it is
-      given is the filesystem holding the store and this is that one's type.
     '';
   };
 
