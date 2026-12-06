@@ -5,17 +5,15 @@
 {
   name = "boot";
 
-  nodes.machine =
-    { ... }:
-    {
-      services.mdevd.enable = true;
+  nodes.machine = _: {
+    services.mdevd.enable = true;
 
-      # finit is PID 1 here: the contract needs a backend named before it can point boot.init
-      # at one. getty supplies the terminal finix asserts exists - an ordinary `providers.services`
-      # unit like any other, requiring `multi-user`.
-      providers.services.backend = "finit";
-      services.getty.enable = true;
-    };
+    # finit is PID 1 here: the contract needs a backend named before it can point boot.init
+    # at one. getty supplies the terminal finix asserts exists - an ordinary `providers.services`
+    # unit like any other, requiring `multi-user`.
+    providers.services.backend = "finit";
+    services.getty.enable = true;
+  };
 
   testScript = ''
     machine.start()

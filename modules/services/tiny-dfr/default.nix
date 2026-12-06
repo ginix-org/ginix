@@ -30,7 +30,7 @@ in
     package = lib.mkPackageOption pkgs "tiny-dfr" { };
 
     settings = lib.mkOption {
-      type = format.type;
+      inherit (format) type;
       default = { };
       description = ''
         Configuration for tiny-dfr, rendered to `/etc/tiny-dfr/config.toml`. See

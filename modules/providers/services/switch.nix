@@ -32,7 +32,7 @@ let
     in
     builtins.substring 0 16 (
       builtins.hashString "sha256" (
-        builtins.toJSON ({
+        builtins.toJSON {
           # `type` carries the command and readiness of whichever kind this is, so it covers
           # on its own what three separate fields used to.
           #
@@ -60,7 +60,7 @@ let
           # what it waits for is part of what it is: the same command started after something
           # else is a different unit
           inherit (unit) requires;
-        })
+        }
       )
     );
 
@@ -107,7 +107,7 @@ let
   # display manager restarting is every session on the machine ending, including the one the
   # switch is being run from.
   pinned = lib.filterAttrs (
-    _: u: !((u.type.${lib.head (lib.attrNames u.type)}).restartIfChanged or true)
+    _: u: !(u.type.${lib.head (lib.attrNames u.type)}.restartIfChanged or true)
   ) enabled;
 
   pinnedNames = pkgs.writeText "services-pinned" (

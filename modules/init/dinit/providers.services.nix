@@ -163,7 +163,7 @@ let
     // lib.optionalAttrs (commandOf name unit != null) { command = commandOf name unit; }
 
     // lib.optionalAttrs (unit.user != null) { run-as = unit.user; }
-    // lib.optionalAttrs (unit.environment != { }) { environment = unit.environment; }
+    // lib.optionalAttrs (unit.environment != { }) { inherit (unit) environment; }
     // lib.optionalAttrs (waitKindOf unit == "pidfile") {
       pid-file = (variantOf unit).readiness.waitFor.pidfile.file;
     }

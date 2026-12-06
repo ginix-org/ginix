@@ -397,7 +397,7 @@ let
   # writes. That location is this derivation's output rather than /etc/s6-linux-init: the
   # kernel runs PID 1 before anything has populated /etc, so an init living there could not
   # start. In the store it needs nothing to exist first.
-  s6-linux-init = pkgs.s6-linux-init;
+  inherit (pkgs) s6-linux-init;
 
   # the skeleton the maker copies in place of its own commented-out examples
   skeleton = pkgs.runCommand "s6-linux-init-skeleton" { } ''

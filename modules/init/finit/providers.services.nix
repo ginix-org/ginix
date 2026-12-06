@@ -134,8 +134,8 @@ let
       inherit (unit) description;
 
       runlevel = bootRunlevels;
-      conditions = (chainFor name unit).conditions;
-      environment = unit.environment;
+      inherit (chainFor name unit) conditions;
+      inherit (unit) environment;
 
       # Everything a unit writes goes to the system log.
       #
@@ -228,7 +228,7 @@ let
     name: unit:
     common name unit
     // {
-      command = (variantOf unit).command;
+      inherit (variantOf unit) command;
       remain-after-exit = true;
     };
 

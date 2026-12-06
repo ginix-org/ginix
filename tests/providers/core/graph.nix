@@ -16,42 +16,40 @@
   testLib,
 }:
 let
-  node =
-    { ... }:
-    {
-      providers.services.backend = "finit";
-      services.getty.enable = true;
-      services.mdevd.enable = true;
+  node = _: {
+    providers.services.backend = "finit";
+    services.getty.enable = true;
+    services.mdevd.enable = true;
 
-      providers.services.units = {
-        # an ordinary daemon, behind the unit which puts its state in place
-        demo = {
-          description = "a demonstration daemon";
-          requires = [ "tmpfiles-setup" ];
-          type.service.command = "/bin/demo";
-        };
+    providers.services.units = {
+      # an ordinary daemon, behind the unit which puts its state in place
+      demo = {
+        description = "a demonstration daemon";
+        requires = [ "tmpfiles-setup" ];
+        type.service.command = "/bin/demo";
+      };
 
-        # behind the daemon as well, so the chart has an edge between two units of the
-        # configuration's own
-        after-demo = {
-          requires = [
-            "tmpfiles-setup"
-            "demo"
-          ];
-          type.oneshot.command = "/bin/after-demo";
-        };
+      # behind the daemon as well, so the chart has an edge between two units of the
+      # configuration's own
+      after-demo = {
+        requires = [
+          "tmpfiles-setup"
+          "demo"
+        ];
+        type.oneshot.command = "/bin/after-demo";
+      };
 
-        # requires nothing, so it starts with the boot - which the chart draws hanging off start
-        aaa-early = {
-          type.oneshot.command = "/bin/early";
-        };
+      # requires nothing, so it starts with the boot - which the chart draws hanging off start
+      aaa-early = {
+        type.oneshot.command = "/bin/early";
+      };
 
-        # and one on the way down
-        on-the-way-out = {
-          type.shutdown.command = "/bin/out";
-        };
+      # and one on the way down
+      on-the-way-out = {
+        type.shutdown.command = "/bin/out";
       };
     };
+  };
 
   graph = (testLib.evalNode "machine" node).config.system.build.serviceGraph;
 

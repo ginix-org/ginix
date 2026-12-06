@@ -117,7 +117,7 @@ let
     # a machine with no initrd is handed nothing but the kernel: the root parameters
     # modules/boot/root.nix derives are already in `boot.kernelParams` below, and the kernel
     # mounts the disk attached by `rootImage` itself.
-    ++ lib.optionals (config.boot.initrd.enable) [
+    ++ lib.optionals config.boot.initrd.enable [
       "-initrd"
       "${config.boot.initrd.package}/initrd"
     ]

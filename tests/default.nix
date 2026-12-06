@@ -81,7 +81,7 @@ let
       if builtins.isFunction suite then
         lib.recurseIntoAttrs (suite {
           inherit lib pkgs runTest;
-          mkTest = testLib.mkTest;
+          inherit (testLib) mkTest;
         })
       else
         runTest dir

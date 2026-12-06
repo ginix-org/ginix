@@ -191,9 +191,9 @@ let
         else
           [ "Type=simple" ]
       )
-      ++ lib.optional (wait != null && wait != "pidfile") (
-        "ExecStartPost=${readinessLib.scriptFor name v.readiness}"
-      )
+      ++ lib.optional (
+        wait != null && wait != "pidfile"
+      ) "ExecStartPost=${readinessLib.scriptFor name v.readiness}"
       ++ [
         # a service is supervised, which is the whole difference between it and a oneshot.
         "Restart=always"

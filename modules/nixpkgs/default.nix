@@ -29,7 +29,7 @@ let
   configType = lib.mkOptionType {
     name = "nixpkgs-config";
     description = "nixpkgs config";
-    check = x: isConfig x;
+    check = isConfig;
     merge = _args: lib.foldr (def: mergeConfig def.value) { };
   };
 

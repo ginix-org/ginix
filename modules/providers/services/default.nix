@@ -1143,7 +1143,7 @@ in
       pkgs.writeText "finix-init.json" (
         builtins.toJSON {
           version = 1;
-          exec = cfg.exec;
+          inherit (cfg) exec;
 
           # everything in `initPaths` that is not a mount, in the steps finix-init already takes
           # after activation. Shallowest first, so a pipe is made inside the tree copied around

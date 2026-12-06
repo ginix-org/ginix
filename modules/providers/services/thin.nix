@@ -51,11 +51,10 @@ rec {
         in
         {
           fingerprint = cfg.switch.fingerprints.${name};
-          requires = unit.requires;
+          inherit (unit) requires;
           inherit kind;
           inherit (v) command;
-          user = unit.user;
-          group = unit.group;
+          inherit (unit) user group;
 
           # `lib.makeBinPath` joins with colons and the binary wants the elements, so this is the
           # same function read back apart. Written this way rather than mapping over `unit.path`
@@ -63,7 +62,7 @@ rec {
           # always `"${p}/bin"`.
           path = lib.filter (s: s != "") (lib.splitString ":" (lib.makeBinPath unit.path));
 
-          environment = unit.environment;
+          inherit (unit) environment;
 
           # null means `fork` readiness - up the moment it is running. `notify` and `s6` never
           # reach here; the contract refuses them against these backends.

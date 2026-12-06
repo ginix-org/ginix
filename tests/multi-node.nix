@@ -5,29 +5,25 @@
 {
   name = "multi-node";
 
-  nodes.client =
-    { ... }:
-    {
-      services.mdevd.enable = true;
+  nodes.client = _: {
+    services.mdevd.enable = true;
 
-      # finit is PID 1 here: the contract needs a backend named before it can point boot.init
-      # at one. getty supplies the terminal finix asserts exists - on finit it reduces to a
-      # finit tty stanza, which is what a hand-written finit.ttys would have been.
-      providers.services.backend = "finit";
-      services.getty.enable = true;
-    };
+    # finit is PID 1 here: the contract needs a backend named before it can point boot.init
+    # at one. getty supplies the terminal finix asserts exists - on finit it reduces to a
+    # finit tty stanza, which is what a hand-written finit.ttys would have been.
+    providers.services.backend = "finit";
+    services.getty.enable = true;
+  };
 
-  nodes.server =
-    { ... }:
-    {
-      services.mdevd.enable = true;
+  nodes.server = _: {
+    services.mdevd.enable = true;
 
-      # finit is PID 1 here: the contract needs a backend named before it can point boot.init
-      # at one. getty supplies the terminal finix asserts exists - on finit it reduces to a
-      # finit tty stanza, which is what a hand-written finit.ttys would have been.
-      providers.services.backend = "finit";
-      services.getty.enable = true;
-    };
+    # finit is PID 1 here: the contract needs a backend named before it can point boot.init
+    # at one. getty supplies the terminal finix asserts exists - on finit it reduces to a
+    # finit tty stanza, which is what a hand-written finit.ttys would have been.
+    providers.services.backend = "finit";
+    services.getty.enable = true;
+  };
 
   testScript = ''
     with subtest("start_all starts all nodes"):
