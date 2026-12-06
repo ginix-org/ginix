@@ -37,7 +37,7 @@
       providers.services.units.tty-tty1.requires = [ ];
 
       fileSystems."/" = {
-        device = "/dev/vda";
+        device = "PARTUUID=8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
         fsType = "ext4";
       };
 
@@ -67,24 +67,28 @@
         };
       };
 
-      virtualisation.qemu.rootImage =
-        let
-          image = pkgs.callPackage "${pkgs.path}/nixos/lib/make-ext4-fs.nix" {
-            storePaths = [ config.system.topLevel ];
-            volumeLabel = "finix-root";
-            populateImageCommands = ''
-              mkdir -p ./files/{dev,proc,run,sys,tmp,var,etc,mnt}
-              chmod 1777 ./files/tmp
-            '';
-          };
-        in
-        pkgs.runCommand "finix-root-finit-timed.img" { nativeBuildInputs = [ pkgs.e2fsprogs ]; } ''
-          cp ${image} $out
-          chmod +w $out
-          truncate -s +512M $out
-          e2fsck -fp $out || true
-          resize2fs $out
-        '';
+      virtualisation.qemu.rootImage = import ./lib/gpt-image.nix { inherit pkgs; } {
+        name = "finix-root-finit-timed.img";
+        partuuid = "8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
+        filesystem =
+          let
+            image = pkgs.callPackage "${pkgs.path}/nixos/lib/make-ext4-fs.nix" {
+              storePaths = [ config.system.topLevel ];
+              volumeLabel = "finix-root";
+              populateImageCommands = ''
+                mkdir -p ./files/{dev,proc,run,sys,tmp,var,etc,mnt}
+                chmod 1777 ./files/tmp
+              '';
+            };
+          in
+          pkgs.runCommand "finix-root-finit-timed-fs.img" { nativeBuildInputs = [ pkgs.e2fsprogs ]; } ''
+            cp ${image} $out
+            chmod +w $out
+            truncate -s +512M $out
+            e2fsck -fp $out || true
+            resize2fs $out
+          '';
+      };
     };
 
   testScript = ''
@@ -94,7 +98,7 @@
     with subtest("activation found the system with no initrd to mount /proc for it"):
         # the failure this guards is not a missing file, it is a machine which says its kernel
         # command line has no init= when it does - because /proc/cmdline could not be read
-        machine.succeed("grep -q 'root=/dev/vda' /proc/cmdline")
+        machine.succeed("grep -q 'root=PARTUUID=8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11' /proc/cmdline")
         machine.succeed("test -L /run/current-system")
 
     with subtest("and the boot completed"):

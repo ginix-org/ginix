@@ -20,30 +20,34 @@
       # btrfs rather than ext4, which is the whole point: builtinFilesystems derives [ "btrfs" ]
       # and the kernel is built with BTRFS_FS=y
       fileSystems."/" = {
-        device = "/dev/vda";
+        device = "PARTUUID=8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
         fsType = "btrfs";
       };
 
-      virtualisation.qemu.rootImage =
-        let
-          closure = pkgs.closureInfo { rootPaths = [ config.system.topLevel ]; };
-        in
-        pkgs.runCommand "finix-root-btrfs.img"
-          {
-            nativeBuildInputs = [
-              pkgs.btrfs-progs
-              pkgs.coreutils
-            ];
-          }
-          ''
-            mkdir -p root/nix/store root/{dev,proc,run,sys,tmp,var,etc,mnt}
-            chmod 1777 root/tmp
-            xargs -I % cp -a --reflink=auto % -t root/nix/store/ < ${closure}/store-paths
-            cp ${closure}/registration root/nix-path-registration
+      virtualisation.qemu.rootImage = import ./lib/gpt-image.nix { inherit pkgs; } {
+        name = "finix-root-btrfs.img";
+        partuuid = "8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
+        filesystem =
+          let
+            closure = pkgs.closureInfo { rootPaths = [ config.system.topLevel ]; };
+          in
+          pkgs.runCommand "finix-root-btrfs-fs.img"
+            {
+              nativeBuildInputs = [
+                pkgs.btrfs-progs
+                pkgs.coreutils
+              ];
+            }
+            ''
+              mkdir -p root/nix/store root/{dev,proc,run,sys,tmp,var,etc,mnt}
+              chmod 1777 root/tmp
+              xargs -I % cp -a --reflink=auto % -t root/nix/store/ < ${closure}/store-paths
+              cp ${closure}/registration root/nix-path-registration
 
-            truncate -s 3G $out
-            mkfs.btrfs -L finix-root --rootdir root $out
-          '';
+              truncate -s 3G $out
+              mkfs.btrfs -L finix-root --rootdir root $out
+            '';
+      };
     };
 
   testScript = ''

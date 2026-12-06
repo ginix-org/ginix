@@ -24,37 +24,41 @@
       services.getty.enable = true;
 
       # named to the kernel rather than to a stage 1: root.nix turns this into
-      # `root=/dev/vda rootfstype=ext4 rw`
+      # `root=PARTUUID=... rootfstype=ext4 rw`
       fileSystems."/" = {
-        device = "/dev/vda";
+        device = "PARTUUID=8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
         fsType = "ext4";
       };
 
-      virtualisation.qemu.rootImage =
-        let
-          # sized to fit its contents exactly, which leaves nowhere for activation to write
-          image = pkgs.callPackage "${pkgs.path}/nixos/lib/make-ext4-fs.nix" {
-            storePaths = [ config.system.topLevel ];
-            volumeLabel = "finix-root";
+      virtualisation.qemu.rootImage = import ./lib/gpt-image.nix { inherit pkgs; } {
+        name = "finix-root.img";
+        partuuid = "8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
+        filesystem =
+          let
+            # sized to fit its contents exactly, which leaves nowhere for activation to write
+            image = pkgs.callPackage "${pkgs.path}/nixos/lib/make-ext4-fs.nix" {
+              storePaths = [ config.system.topLevel ];
+              volumeLabel = "finix-root";
 
-            # the mount points stage 2 needs on a root which is otherwise nothing but a store.
-            # A machine on a tmpfs root gets these from the initrd having made them.
-            populateImageCommands = ''
-              mkdir -p ./files/{dev,proc,run,sys,tmp,var,etc,mnt}
-              chmod 1777 ./files/tmp
-            '';
-          };
-        in
-        pkgs.runCommand "finix-root.img" { nativeBuildInputs = [ pkgs.e2fsprogs ]; } ''
-          cp ${image} $out
-          chmod +w $out
+              # the mount points stage 2 needs on a root which is otherwise nothing but a store.
+              # A machine on a tmpfs root gets these from the initrd having made them.
+              populateImageCommands = ''
+                mkdir -p ./files/{dev,proc,run,sys,tmp,var,etc,mnt}
+                chmod 1777 ./files/tmp
+              '';
+            };
+          in
+          pkgs.runCommand "finix-root-fs.img" { nativeBuildInputs = [ pkgs.e2fsprogs ]; } ''
+            cp ${image} $out
+            chmod +w $out
 
-          # room for /etc and everything else activation writes. e2fsck first because
-          # resize2fs refuses an image it has not checked.
-          truncate -s +512M $out
-          e2fsck -fp $out || true
-          resize2fs $out
-        '';
+            # room for /etc and everything else activation writes. e2fsck first because
+            # resize2fs refuses an image it has not checked.
+            truncate -s +512M $out
+            e2fsck -fp $out || true
+            resize2fs $out
+          '';
+      };
     };
 
   testScript = ''
@@ -65,7 +69,7 @@
     machine.wait_until_succeeds("test -e /etc/passwd", timeout=240)
 
     with subtest("the kernel was told where the root is"):
-        machine.succeed("grep -q 'root=/dev/vda' /proc/cmdline")
+        machine.succeed("grep -q 'root=PARTUUID=8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11' /proc/cmdline")
         machine.succeed("grep -q 'rootfstype=ext4' /proc/cmdline")
 
     with subtest("and mounted it itself"):

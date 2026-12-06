@@ -22,6 +22,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use rustix::mount::{mount, MountFlags};
+
+mod partuuid;
 use serde::Deserialize;
 
 /// A message on the console, which is the only place anything can be said this early.
@@ -247,8 +249,18 @@ fn mount_all(mounts: &[Mount]) {
 
         let (flags, data) = split_options(&m.options);
 
+        // a PARTUUID is the one name a block device is given on this path, and mount(2) takes a
+        // path: see partuuid.rs. Anything else is passed through as written.
+        let device = match partuuid::resolve(&m.device) {
+            Ok(d) => d,
+            Err(e) => {
+                say!("cannot mount {} on {}: {e}", m.device, m.mount_point.display());
+                continue;
+            }
+        };
+
         if let Err(e) = mount(
-            m.device.as_str(),
+            device.as_str(),
             &m.mount_point,
             m.fs_type.as_str(),
             flags,

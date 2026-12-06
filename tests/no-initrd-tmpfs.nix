@@ -40,7 +40,7 @@
       # once the pivot is done, so this entry is the only thing that puts the store back - which
       # is why root.nix asserts on it rather than letting the machine find out.
       fileSystems."/nix" = {
-        device = "/dev/vda";
+        device = "PARTUUID=8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
         fsType = "btrfs";
         options = [
           "subvol=@nix"
@@ -50,29 +50,33 @@
         noCheck = true;
       };
 
-      virtualisation.qemu.rootImage =
-        let
-          closure = pkgs.closureInfo { rootPaths = [ config.system.topLevel ]; };
-        in
-        pkgs.runCommand "finix-store-btrfs.img"
-          {
-            nativeBuildInputs = [
-              pkgs.btrfs-progs
-              pkgs.coreutils
-            ];
-          }
-          ''
-            mkdir -p root/nix/store
-            xargs -I % cp -a --reflink=auto % -t root/nix/store/ < ${closure}/store-paths
+      virtualisation.qemu.rootImage = import ./lib/gpt-image.nix { inherit pkgs; } {
+        name = "finix-store-btrfs.img";
+        partuuid = "8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
+        filesystem =
+          let
+            closure = pkgs.closureInfo { rootPaths = [ config.system.topLevel ]; };
+          in
+          pkgs.runCommand "finix-store-btrfs-fs.img"
+            {
+              nativeBuildInputs = [
+                pkgs.btrfs-progs
+                pkgs.coreutils
+              ];
+            }
+            ''
+              mkdir -p root/nix/store
+              xargs -I % cp -a --reflink=auto % -t root/nix/store/ < ${closure}/store-paths
 
-            truncate -s 3G $out
+              truncate -s 3G $out
 
-            # --subvol is what makes this the layout under test rather than a tree of plain
-            # directories: `@nix` becomes a subvolume of the top level, and there is no `nix`
-            # beside it for a path to resolve through by accident.
-            mv root/nix root/@nix
-            mkfs.btrfs -L finix-store --rootdir root --subvol rw:@nix $out
-          '';
+              # --subvol is what makes this the layout under test rather than a tree of plain
+              # directories: `@nix` becomes a subvolume of the top level, and there is no `nix`
+              # beside it for a path to resolve through by accident.
+              mv root/nix root/@nix
+              mkfs.btrfs -L finix-store --rootdir root --subvol rw:@nix $out
+            '';
+      };
     };
 
   testScript = ''
@@ -103,7 +107,7 @@
         machine.succeed("findmnt -no FSTYPE / | grep -qx tmpfs")
 
     with subtest("and the store is mounted where the machine asked for it"):
-        machine.succeed("grep -qE '^/dev/vda /nix btrfs .*noatime.*subvol=/@nix' /proc/mounts")
+        machine.succeed("grep -qE '^/dev/vda1 /nix btrfs .*noatime.*subvol=/@nix' /proc/mounts")
         machine.succeed("test -d /nix/store")
 
     with subtest("the scaffolding is gone"):
