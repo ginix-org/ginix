@@ -29,6 +29,8 @@ final: prev: {
 
   hyprland = prev.hyprland.override { withSystemd = false; };
 
+  ibus = prev.ibus.override { withSystemd = false; };
+
   libajantv2 = prev.libajantv2.override { udev = final.libudev-zero; };
 
   libcamera = prev.libcamera.override { udev = final.libudev-zero; };
@@ -139,6 +141,10 @@ final: prev: {
   util-linux = prev.util-linux.override { systemdSupport = false; };
 
   v4l-utils = prev.v4l-utils.override { udev = final.libudev-zero; };
+
+  weston = prev.weston.overrideAttrs (old: {
+    mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dsystemd=false" ];
+  });
 
   xwayland-satellite = prev.xwayland-satellite.override { withSystemd = false; };
 

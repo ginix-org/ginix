@@ -15,6 +15,14 @@ let
   # activation file, so dbus-daemon started it - as root, unsupervised - the first time
   # NetworkManager asked for wifi. It is a supervised service of its own now, below.
   packages = [ cfg.package ];
+
+  udevApi =
+    if config.services.gardendevd.enable then
+      pkgs.libudev-garden
+    else if config.services.mdevd.enable || config.services.keventd.enable then
+      pkgs.libudev-zero
+    else
+      null;
 in
 {
   imports = [
@@ -33,7 +41,12 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.networkmanager;
+      default = pkgs.networkmanager.override (
+        lib.optionalAttrs (udevApi != null) {
+          withSystemd = false;
+          udev = udevApi;
+        }
+      );
       defaultText = lib.literalExpression "pkgs.networkmanager";
       description = ''
         The package to use for `networkmanager`.

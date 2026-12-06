@@ -18,6 +18,9 @@ in
     providers.scheduler.tasks = {
       ytdl-sub = {
         inherit (cfg) interval user;
+        persistent = true;
+        randomDelay = true;
+
         command = "${lib.getExe cfg.package} ${lib.escapeShellArgs cfg.extraArgs} sub ${cfg.format.generate "subscriptions.yaml" cfg.subscriptions}";
       };
     };

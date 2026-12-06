@@ -54,7 +54,7 @@ in
       {
         path = cfg.dataDir;
         type.directory = {
-          mode = "0700";
+          mode = "0750";
           inherit (cfg) user group;
         };
       }

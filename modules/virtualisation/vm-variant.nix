@@ -49,16 +49,10 @@ let
       && (lib.hasPrefix "/dev/" fs.device || lib.any (tag: lib.hasPrefix tag fs.device) deviceTags)
     );
 
-  # The console the kernel is told to use, which is the console the runner below reads. Chosen
-  # by architecture because qemu's `virt` machine wires a different uart depending: an amba
-  # pl011 on aarch64, a 16550 on x86.
-  serial =
-    if pkgs.stdenv.hostPlatform.isx86 then
-      "ttyS0"
-    else if pkgs.stdenv.hostPlatform.isAarch then
-      "ttyAMA0"
-    else
-      throw "no known qemu serial device for ${pkgs.stdenv.hostPlatform.system}";
+  # The console the kernel is told to use, which is the console the runner below reads. qemu.nix
+  # chooses it by architecture - qemu's `virt` machine wires an amba pl011 on aarch64, a 16550
+  # on x86 - and puts it on the kernel command line itself.
+  serial = config.virtualisation.qemu.serialDevice;
 
   name = config.networking.hostName;
 
@@ -354,7 +348,6 @@ in
       };
     };
 
-    boot.kernelParams = [ "console=${serial},115200n8" ];
     virtualisation.qemu.extraArgs = [ "-nographic" ];
 
     # User-mode networking: a NAT the guest reaches the outside through, needing no privileges

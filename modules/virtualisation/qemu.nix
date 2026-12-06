@@ -134,9 +134,7 @@ let
         ++ cfg.kernelParams
         ++ [
           # the same spelling the bootspec writes: relative to the filesystem the kernel mounts
-          "init=${config.boot.kernelStorePath}${
-            lib.removePrefix builtins.storeDir "${config.system.topLevel}"
-          }/init"
+          "init=${config.boot.kernelStorePath}${lib.removePrefix builtins.storeDir "${config.system.topLevel}"}/init"
         ]
       ))
     ];
@@ -154,6 +152,21 @@ in
         default = "kernel";
         description = ''
           Boot method used to load the guest.
+        '';
+      };
+
+      serialDevice = lib.mkOption {
+        type = lib.types.str;
+        readOnly = true;
+        default =
+          if pkgs.stdenv.hostPlatform.isx86 then
+            "ttyS0"
+          else if pkgs.stdenv.hostPlatform.isAarch then
+            "ttyAMA0"
+          else
+            throw "unknown QEMU serial device for ${pkgs.stdenv.hostPlatform.system}";
+        description = ''
+          Name of the guest tty backed by the QEMU serial port.
         '';
       };
 
@@ -278,6 +291,8 @@ in
   };
 
   config = {
+
+    boot.kernelParams = [ "console=${cfg.serialDevice},115200n8" ];
 
     boot.initrd.kernelModules = [
       "virtio_pci" # TODO: platforms without PCI.

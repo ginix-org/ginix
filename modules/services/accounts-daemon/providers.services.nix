@@ -24,6 +24,7 @@ in
       ++ config.providers.services.lib.present [
         "dbus"
         "syslogd"
+        "polkit"
       ];
 
       type.service.command =

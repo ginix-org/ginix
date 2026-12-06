@@ -24,6 +24,7 @@ in
       ++ config.providers.services.lib.present [
         "syslogd"
         "dbus"
+        "polkit"
       ];
 
       type.service.command = "${cfg.package}/libexec/power-profiles-daemon";

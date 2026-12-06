@@ -29,6 +29,7 @@ in
         "syslogd"
         "nftables"
         "wpa_supplicant"
+        "polkit"
       ];
 
       # read from a fixed path and named nowhere else, so a changed configuration
