@@ -493,8 +493,12 @@ in
             - a filesystem UUID or label, or any other /dev/disk/by-* link, needs udev or
               blkid, and nothing has run either when the kernel reads root=.
 
-          Write it as PARTUUID=<uuid> (or /dev/disk/by-partuuid/<uuid>). `lsblk -o
-          NAME,PARTUUID,FSTYPE,MOUNTPOINTS` lists them. Or list the partuuid link among the
+          Name it by partition instead of setting device and fsType:
+
+            fileSystems."${kernelRoot.mountPoint}".${kernelRoot.fsType}.partition = "<partuuid>";
+
+          or write device = "PARTUUID=<uuid>". `lsblk -o NAME,PARTUUID,FSTYPE,MOUNTPOINTS`
+          lists them. Or list the partuuid link among the
           device's other names in boot.deviceAliases, or set boot.initrd.enable = true.
         '';
       }
@@ -635,8 +639,9 @@ in
           line mounts a partition on the other disk - or fails to mount anything.
 
           boot.initrd.enable is false, so none of these is mounted until `mount -a` runs, and
-          mount(8) resolves tags itself: write PARTUUID=<uuid>, or UUID=<uuid> or LABEL=<name>
-          for the filesystem. `lsblk -o NAME,PARTUUID,UUID,LABEL,MOUNTPOINTS` lists them.
+          mount(8) resolves tags itself: name the partition with
+          fileSystems."<path>".<fsType>.partition = "<partuuid>", or write device as
+          PARTUUID=<uuid>, UUID=<uuid> or LABEL=<name>. `lsblk -o NAME,PARTUUID,UUID,LABEL,MOUNTPOINTS` lists them.
         '';
       }
 
@@ -656,7 +661,11 @@ in
           a /dev/disk/by-* link, needs udev or blkid, which are not running yet. finix-init
           resolves a PARTUUID by reading the partition tables itself.
 
-          Write the device as PARTUUID=<uuid>. `lsblk -o NAME,PARTUUID,FSTYPE,MOUNTPOINTS`
+          Name the partition instead of setting device and fsType - ${
+            lib.concatMapStringsSep ", " (
+              fs: ''fileSystems."${fs.mountPoint}".${fs.fsType}.partition = "<partuuid>"''
+            ) notByPartuuid
+          } - or write the device as PARTUUID=<uuid>. `lsblk -o NAME,PARTUUID,FSTYPE,MOUNTPOINTS`
           lists them. If the entry does not have to exist before the init runs, drop
           neededForBoot instead, and `mount -a` resolves any of mount(8)'s forms later on.
         '';

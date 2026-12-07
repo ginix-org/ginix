@@ -4,8 +4,13 @@
   lib,
   ...
 }:
+let
+  typed = import ./typed.nix { inherit lib; };
+in
 {
   options = {
+    fileSystems = typed.block { fsType = "ext4"; };
+
     boot.initrd.supportedFilesystems.ext4 = {
       enable = lib.mkOption {
         type = lib.types.bool;

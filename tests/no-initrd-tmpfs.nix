@@ -25,13 +25,9 @@
       services.getty.enable = true;
 
       # nothing in `root=` can produce this, which is the premise
-      fileSystems."/" = {
-        device = "none";
-        fsType = "tmpfs";
-        options = [
-          "size=2G"
-          "mode=755"
-        ];
+      fileSystems."/".tmpfs = {
+        size = "2G";
+        mode = "755";
       };
 
       # the store, on a subvolume not named after its mountpoint.
@@ -39,13 +35,15 @@
       # `neededForBoot` is not decoration here: the kernel's mount is scaffolding and is detached
       # once the pivot is done, so this entry is the only thing that puts the store back - which
       # is why root.nix asserts on it rather than letting the machine find out.
+      #
+      # written typed, which lowers to device = "PARTUUID=..."; fsType = "btrfs"; and a subvol=
+      # option, merged with the ones given here
       fileSystems."/nix" = {
-        device = "PARTUUID=8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
-        fsType = "btrfs";
-        options = [
-          "subvol=@nix"
-          "noatime"
-        ];
+        btrfs = {
+          partition = "8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
+          subvolume = "@nix";
+        };
+        options = [ "noatime" ];
         neededForBoot = true;
         noCheck = true;
       };

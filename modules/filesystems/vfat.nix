@@ -4,8 +4,13 @@
   lib,
   ...
 }:
+let
+  typed = import ./typed.nix { inherit lib; };
+in
 {
   options = {
+    fileSystems = typed.block { fsType = "vfat"; };
+
     boot.initrd.supportedFilesystems.vfat = {
       enable = lib.mkOption {
         type = lib.types.bool;

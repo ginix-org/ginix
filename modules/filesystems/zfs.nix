@@ -5,8 +5,30 @@
   utils,
   ...
 }:
+let
+  typed = import ./typed.nix { inherit lib; };
+in
 {
   options = {
+    fileSystems = typed.variant {
+      name = "zfs";
+      description = ''
+        A ZFS dataset. Sets `fsType` and `device`; a pool is imported rather than found on a
+        partition, so it needs the initrd or the pool's own import to have happened first.
+      '';
+      type = lib.types.submodule {
+        options.dataset = lib.mkOption {
+          type = lib.types.str;
+          example = "tank/data";
+          description = "The dataset to mount, as `pool/path`.";
+        };
+      };
+      lower = cfg: {
+        fsType = "zfs";
+        device = cfg.dataset;
+      };
+    };
+
     boot.initrd.supportedFilesystems.zfs = {
       enable = lib.mkOption {
         type = lib.types.bool;

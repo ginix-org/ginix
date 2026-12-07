@@ -229,29 +229,33 @@ in
       default = { };
       example = lib.literalExpression ''
         {
-          "/".device = "/dev/hda1";
-          "/data" = {
-            device = "/dev/hda2";
-            fsType = "ext3";
-            options = [ "data=journal" ];
+          "/".tmpfs = { size = "4G"; mode = "755"; };
+          "/nix" = {
+            btrfs = {
+              partition = "29ad721d-590e-42c4-86cb-6a21085b6795";
+              subvolume = "@nix";
+            };
+            options = [ "compress=zstd" "noatime" ];
           };
-          "/bigdisk".label = "bigdisk";
+          "/boot".vfat.partition = "3fbd90bc-2f3d-4556-bcdc-4b73ef801fa7";
+          "/home/me/games".bind = "/data/games";
+          "/data" = {
+            device = "/dev/disk/by-label/data";
+            fsType = "ext4";
+          };
         }
       '';
       description = ''
-        The file systems to be mounted.  It must include an entry for
-        the root directory (`mountPoint = "/"`).  Each
-        entry in the list is an attribute set with the following fields:
-        `mountPoint`, `device`,
-        `fsType` (a file system type recognised by
-        {command}`mount`; defaults to
-        `"auto"`), and `options`
-        (the mount options passed to {command}`mount` using the
-        {option}`-o` flag; defaults to `[ "defaults" ]`).
+        The file systems to be mounted. It must include an entry for the root directory.
 
-        Instead of specifying `device`, you can also
-        specify a volume label (`label`) for file
-        systems that support it, such as ext2/ext3 (see {command}`mke2fs -L`).
+        An entry is best written by its type: `fileSystems."/nix".btrfs = { ... }` takes the
+        partition the filesystem lives on, by PARTUUID, and the options that type understands
+        by name (`subvolume`, `size`, ...). Each filesystem module adds its own; see
+        `fileSystems.<name>.<fsType>`. Further mount options still go in `options`.
+
+        The flat form - `device`, `fsType` (defaults to `"auto"`) and `options` (defaults to
+        `[ "defaults" ]`) - works too, and is what a typed entry is lowered to. Setting two
+        types on one entry is a conflict on `fsType`.
       '';
     };
 

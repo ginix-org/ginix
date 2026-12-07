@@ -4,8 +4,25 @@
   lib,
   ...
 }:
+let
+  typed = import ./typed.nix { inherit lib; };
+in
 {
   options = {
+    fileSystems = typed.block {
+      fsType = "btrfs";
+      extra.subvolume = lib.mkOption {
+        type = with lib.types; nullOr str;
+        default = null;
+        example = "@nix";
+        description = ''
+          The subvolume to mount, by its path from the top of the filesystem. `null` mounts the
+          filesystem's default subvolume.
+        '';
+      };
+      toOptions = cfg: lib.optional (cfg.subvolume != null) "subvol=${cfg.subvolume}";
+    };
+
     boot.initrd.supportedFilesystems.btrfs = {
       enable = lib.mkOption {
         type = lib.types.bool;
