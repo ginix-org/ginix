@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   utils,
   ...
 }:
@@ -26,9 +27,21 @@ let
       "lvm"
     ];
 
+  # `PARTUUID=` - what a typed entry is written as, and the one form the direct path accepts - is
+  # a tag, not a path: `[ -e ]` on it is false for ever, so it is waited for by asking util-linux's
+  # findfs, which reads the partition tables through libblkid and needs no /dev/disk link. By its
+  # store path, because busybox's findfs comes first on the initrd's PATH and knows no PARTUUID.
+  # mount(8) is util-linux's here too, and resolves the tag itself.
+  isTag = fs: fs.device != null && lib.hasPrefix "PARTUUID=" fs.device;
+  findfs = lib.getExe' pkgs.util-linux "findfs";
+
   needsWaitDev =
     fs:
-    !(isBind fs) && !(isSpecial fs) && !(isZfs fs) && fs.device != null && lib.hasPrefix "/" fs.device;
+    !(isBind fs)
+    && !(isSpecial fs)
+    && !(isZfs fs)
+    && fs.device != null
+    && (lib.hasPrefix "/" fs.device || isTag fs);
 
   poolOf = fs: lib.head (lib.splitString "/" fs.device);
 
@@ -57,7 +70,7 @@ let
     if isZfs fs then
       [ "task/zpool-import-${utils.escapePath (poolOf fs)}/success" ]
     else if needsWaitDev fs then
-      [ "task/wait-dev-${utils.escapePath fs.mountPoint}/success" ]
+      [ "task/${utils.waitDevTask fs.mountPoint}/success" ]
     else
       [ ];
 
@@ -72,21 +85,23 @@ let
   waitDevs = lib.filter (fs: needsWaitDev fs && (fs.neededForBoot || isPseudo fs)) (
     lib.attrValues config.fileSystems
   );
-  waitDevName = fs: utils.escapePath (if isPseudo fs then fs.device else fs.mountPoint);
+  waitDevName = fs: utils.waitDevTask (if isPseudo fs then fs.device else fs.mountPoint);
 in
 {
   config = {
     boot.initrd.finit.tasks = lib.mkMerge [
       (lib.genAttrs' waitDevs (
         fs:
-        lib.nameValuePair "wait-dev-${waitDevName fs}" {
+        lib.nameValuePair (waitDevName fs) {
           conditions = deviceConditions;
           script = ''
             # 90s total timeout, polled every 0.1s (busybox sleep supports fractional)
             tries=900
             i=0
             while [ "$i" -lt "$tries" ]; do
-              if [ -e "${fs.device}" ]; then
+              if ${
+                if isTag fs then ''${findfs} "${fs.device}" >/dev/null 2>&1'' else ''[ -e "${fs.device}" ]''
+              }; then
                 exit 0
               fi
               i=$((i + 1))

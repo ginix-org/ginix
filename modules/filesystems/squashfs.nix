@@ -1,6 +1,11 @@
 { config, lib, ... }:
+let
+  typed = import ./typed.nix { inherit lib; };
+in
 {
   options = {
+    fileSystems = typed.image { fsType = "squashfs"; };
+
     boot.initrd.supportedFilesystems.squashfs = {
       enable = lib.mkOption {
         type = lib.types.bool;

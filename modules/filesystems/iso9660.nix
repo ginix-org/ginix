@@ -1,6 +1,11 @@
 { config, lib, ... }:
+let
+  typed = import ./typed.nix { inherit lib; };
+in
 {
   options = {
+    fileSystems = typed.image { fsType = "iso9660"; };
+
     boot.initrd.supportedFilesystems.iso9660 = {
       enable = lib.mkOption {
         type = lib.types.bool;

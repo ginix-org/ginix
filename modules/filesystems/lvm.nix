@@ -5,8 +5,21 @@
   utils,
   ...
 }:
+let
+  typed = import ./typed.nix { inherit lib; };
+in
 {
   options = {
+    fileSystems = typed.variant {
+      name = "lvm";
+      description = "An LVM physical volume on a partition, activated in the initrd.";
+      type = lib.types.submodule { options = { inherit (typed) partition; }; };
+      lower = cfg: {
+        fsType = "lvm";
+        device = "PARTUUID=${lib.toLower cfg.partition}";
+      };
+    };
+
     boot.initrd.supportedFilesystems.lvm = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -53,7 +66,7 @@
       boot.initrd.kernelModules = [ "dm_mod" ];
 
       boot.initrd.finit.tasks.lvm = {
-        conditions = map (fs: "task/wait-dev-${utils.escapePath fs.device}/success") (
+        conditions = map (fs: "task/${utils.waitDevTask fs.device}/success") (
           lib.filter (fs: fs.fsType == "lvm") (lib.attrValues config.fileSystems)
         );
 

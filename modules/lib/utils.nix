@@ -5,6 +5,15 @@
   escapePath =
     s: if s == "/" then "root" else lib.replaceStrings [ "/" ] [ "-" ] (lib.removePrefix "/" s);
 
+  # the finit task that waits for a device in the initrd, by the device as written: a path or a
+  # `PARTUUID=` tag, whose `=` has no place in a stanza name
+  waitDevTask =
+    device:
+    "wait-dev-"
+    + lib.replaceStrings [ "=" ] [ "-" ] (
+      if device == "/" then "root" else lib.replaceStrings [ "/" ] [ "-" ] (lib.removePrefix "/" device)
+    );
+
   # Convert a shell package or path into an absolute shell path.
   toShellPath =
     shell:

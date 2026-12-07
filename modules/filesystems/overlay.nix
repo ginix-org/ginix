@@ -10,8 +10,51 @@
 # neededForBoot filesystem actually uses - so declaring an overlay is what pulls the module in,
 # and a machine with no overlay carries nothing extra.
 { config, lib, ... }:
+let
+  typed = import ./typed.nix { inherit lib; };
+in
 {
   options = {
+    fileSystems = typed.variant {
+      name = "overlay";
+      description = ''
+        An overlay: `lower` directories, topmost first, with an optional writable `upper` and its
+        `work` directory, which go together. Each is mounted before the overlay is.
+      '';
+      type = lib.types.submodule {
+        options = {
+          lower = lib.mkOption {
+            type = with lib.types; nonEmptyListOf str;
+            description = "The read-only layers, topmost first.";
+          };
+          upper = typed.opt lib.types.str "The writable layer. `null` makes the overlay read-only.";
+          work = typed.opt lib.types.str "An empty directory on the same filesystem as `upper`.";
+        };
+      };
+      # the check sits in a value, so that the attribute names do not depend on the entry
+      lower = cfg: {
+        fsType = "overlay";
+        device =
+          if (cfg.upper == null) != (cfg.work == null) then
+            throw "fileSystems.<name>.overlay: `upper` and `work` go together"
+          else
+            "overlay";
+        options = [
+          "lowerdir=${lib.concatStringsSep ":" cfg.lower}"
+        ]
+        ++ lib.optionals (cfg.upper != null) [
+          "upperdir=${cfg.upper}"
+          "workdir=${cfg.work}"
+        ];
+        depends =
+          cfg.lower
+          ++ lib.optionals (cfg.upper != null) [
+            cfg.upper
+            cfg.work
+          ];
+      };
+    };
+
     boot.initrd.supportedFilesystems.overlay = {
       enable = lib.mkOption {
         type = lib.types.bool;

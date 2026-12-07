@@ -267,6 +267,9 @@ let
     "nfs4"
     "cifs"
     "vboxsf"
+    "efivarfs"
+    "binfmt_misc"
+    "fuse.mergerfs"
   ];
 
   unchecked = lib.filter (fs: !fs.noCheck && !(lib.elem fs.fsType neverChecked)) early;
@@ -317,6 +320,9 @@ let
     "nfs4"
     "cifs"
     "vboxsf"
+    "efivarfs"
+    "binfmt_misc"
+    "fuse.mergerfs"
   ];
   blockFs = fs: !(lib.elem fs.fsType notBlock) && !(lib.elem "bind" (fs.options or [ ]));
   notByPartuuid = lib.filter (

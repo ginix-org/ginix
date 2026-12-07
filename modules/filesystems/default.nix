@@ -52,6 +52,9 @@ let
         "prl_fs"
         "vmhgfs"
         "ntfs3"
+        "efivarfs"
+        "binfmt_misc"
+        "fuse.mergerfs"
       ]
       ++
         lib.optionals false # (!config.boot.initrd.checkJournalingFS)

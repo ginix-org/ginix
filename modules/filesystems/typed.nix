@@ -52,8 +52,10 @@ let
   # default, and an empty definition would replace the default with nothing
   someOptions = opts: lib.mkIf (opts != [ ]) opts;
 
+  partitionType = lib.types.strMatching "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{2}";
+
   partition = lib.mkOption {
-    type = lib.types.strMatching "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{2}";
+    type = partitionType;
     example = "29ad721d-590e-42c4-86cb-6a21085b6795";
     description = ''
       The partition holding the filesystem, by its PARTUUID: the GPT entry's unique GUID, or
@@ -110,6 +112,7 @@ in
   inherit
     variant
     partition
+    partitionType
     someOptions
     opt
     flag
@@ -120,6 +123,48 @@ in
     ownershipOptions
     discard
     ;
+
+  # a read-only image filesystem, found on a partition or in a file (which mount(8) loops)
+  image =
+    { fsType }:
+    variant {
+      name = fsType;
+      description = ''
+        A ${fsType} image, on a partition or in a file: set exactly one of `partition` and
+        `file`.
+      '';
+      type = lib.types.submodule {
+        options = {
+          partition = opt partitionType "The partition holding the image, by its PARTUUID.";
+          file = opt lib.types.str "The file holding the image, mounted through a loop device.";
+        };
+      };
+      # the attribute names stay fixed and the check sits in a value: the module system reads a
+      # definition's names before anything else, and they cannot depend on the entry itself
+      lower = cfg: {
+        inherit fsType;
+        device =
+          if (cfg.partition == null) == (cfg.file == null) then
+            throw "fileSystems.<name>.${fsType}: set exactly one of `partition` and `file`"
+          else if cfg.partition != null then
+            "PARTUUID=${lib.toLower cfg.partition}"
+          else
+            cfg.file;
+      };
+    };
+
+  # something with no source at all, which only needs saying: `fileSystems."/x".efivarfs = { };`
+  pseudo =
+    { fsType, description }:
+    variant {
+      name = fsType;
+      inherit description;
+      type = lib.types.submodule { };
+      lower = _: {
+        inherit fsType;
+        device = fsType;
+      };
+    };
 
   # a filesystem on a partition: `partition`, plus whatever `extra` declares, which `toOptions`
   # turns into mount options
@@ -143,7 +188,7 @@ in
       };
       lower = cfg: {
         inherit fsType;
-        device = "PARTUUID=${cfg.partition}";
+        device = "PARTUUID=${lib.toLower cfg.partition}";
         options = someOptions (toOptions cfg);
       };
     };

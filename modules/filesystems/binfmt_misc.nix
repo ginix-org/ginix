@@ -1,6 +1,14 @@
 { lib, ... }:
+let
+  typed = import ./typed.nix { inherit lib; };
+in
 {
   options = {
+    fileSystems = typed.pseudo {
+      fsType = "binfmt_misc";
+      description = "The kernel's binary format registry, conventionally at /proc/sys/fs/binfmt_misc.";
+    };
+
     boot.supportedFilesystems.binfmt_misc = {
       enable = lib.mkOption {
         type = lib.types.bool;
