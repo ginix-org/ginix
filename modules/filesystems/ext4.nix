@@ -9,7 +9,29 @@ let
 in
 {
   options = {
-    fileSystems = typed.block { fsType = "ext4"; };
+    fileSystems = typed.block {
+      fsType = "ext4";
+      extra = {
+        inherit (typed) discard;
+        data = typed.opt (lib.types.enum [
+          "journal"
+          "ordered"
+          "writeback"
+        ]) "How file data is journalled. `null` is ext4's default, `ordered`.";
+        commit = typed.opt lib.types.ints.positive "Seconds between journal commits. `null` is ext4's default, 5.";
+        errors = typed.opt (lib.types.enum [
+          "continue"
+          "remount-ro"
+          "panic"
+        ]) "What to do on finding an error in the filesystem.";
+      };
+      toOptions =
+        cfg:
+        typed.flag "discard" cfg.discard
+        ++ typed.valued "data" cfg.data
+        ++ typed.valued "commit" cfg.commit
+        ++ typed.valued "errors" cfg.errors;
+    };
 
     boot.initrd.supportedFilesystems.ext4 = {
       enable = lib.mkOption {

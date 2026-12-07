@@ -11,7 +11,8 @@ in
         below by name; anything else still goes in `options`.
       '';
       type = lib.types.submodule {
-        options = {
+        options = typed.ownership // {
+          nrInodes = typed.opt lib.types.str "The most files it may hold: a count with an optional k, m or g. `null` is tmpfs's default.";
           size = lib.mkOption {
             type = with lib.types; nullOr str;
             default = null;
@@ -32,6 +33,8 @@ in
         options = typed.someOptions (
           lib.optional (cfg.size != null) "size=${cfg.size}"
           ++ lib.optional (cfg.mode != null) "mode=${cfg.mode}"
+          ++ typed.valued "nr_inodes" cfg.nrInodes
+          ++ typed.ownershipOptions cfg
         );
       };
     };

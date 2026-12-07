@@ -9,7 +9,15 @@ let
 in
 {
   options = {
-    fileSystems = typed.block { fsType = "ext2"; };
+    fileSystems = typed.block {
+      fsType = "ext2";
+      extra.errors = typed.opt (lib.types.enum [
+        "continue"
+        "remount-ro"
+        "panic"
+      ]) "What to do on finding an error in the filesystem.";
+      toOptions = cfg: typed.valued "errors" cfg.errors;
+    };
 
     boot.initrd.supportedFilesystems.ext2 = {
       enable = lib.mkOption {

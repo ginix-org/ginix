@@ -54,6 +54,8 @@ let
       "norelatime"
       "strictatime"
       "nostrictatime"
+      "lazytime"
+      "nolazytime"
       "suid"
       "nosuid"
       "dev"

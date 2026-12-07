@@ -9,7 +9,11 @@ let
 in
 {
   options = {
-    fileSystems = typed.block { fsType = "ntfs3"; };
+    fileSystems = typed.block {
+      fsType = "ntfs3";
+      extra = typed.ownership // typed.permissions // { inherit (typed) discard; };
+      toOptions = cfg: typed.ownershipOptions cfg ++ typed.flag "discard" cfg.discard;
+    };
 
     boot.initrd.supportedFilesystems.ntfs3 = {
       enable = lib.mkOption {

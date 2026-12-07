@@ -63,9 +63,63 @@ let
       with or without an initrd, and it names the same partition on every boot.
     '';
   };
+
+  # an optional typed mount option: `null` leaves it to the filesystem's own default
+  opt =
+    type: description:
+    lib.mkOption {
+      type = lib.types.nullOr type;
+      default = null;
+      inherit description;
+    };
+
+  # `name` / `noname` for a bool, nothing for null
+  flag = name: v: lib.optional (v != null) (if v then name else "no${name}");
+
+  # `name=value`, nothing for null
+  valued = name: v: lib.optional (v != null) "${name}=${toString v}";
+
+  octal = lib.types.strMatching "[0-7]{3,4}";
+
+  # who owns the files of a filesystem with no ownership of its own (FAT, NTFS, tmpfs's root)
+  ownership = {
+    uid = opt lib.types.ints.unsigned "The user owning every file, by number.";
+    gid = opt lib.types.ints.unsigned "The group owning every file, by number.";
+  };
+  permissions = {
+    umask = opt octal "The permission bits cleared on every file and directory, in octal.";
+    fmask = opt octal "The permission bits cleared on files, in octal.";
+    dmask = opt octal "The permission bits cleared on directories, in octal.";
+  };
+  ownershipOptions =
+    cfg:
+    lib.concatMap (n: valued n (cfg.${n} or null)) [
+      "uid"
+      "gid"
+      "umask"
+      "fmask"
+      "dmask"
+    ];
+
+  discard = opt lib.types.bool ''
+    Whether to issue discards (TRIM) as blocks are freed. `null` is the filesystem's default;
+    a periodic `fstrim` is the usual alternative.
+  '';
 in
 {
-  inherit variant partition someOptions;
+  inherit
+    variant
+    partition
+    someOptions
+    opt
+    flag
+    valued
+    octal
+    ownership
+    permissions
+    ownershipOptions
+    discard
+    ;
 
   # a filesystem on a partition: `partition`, plus whatever `extra` declares, which `toOptions`
   # turns into mount options

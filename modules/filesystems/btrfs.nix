@@ -20,7 +20,33 @@ in
           filesystem's default subvolume.
         '';
       };
-      toOptions = cfg: lib.optional (cfg.subvolume != null) "subvol=${cfg.subvolume}";
+      extra.compress = typed.opt (lib.types.strMatching "(zlib|lzo|zstd)(:[0-9]+)?|no") ''
+        Transparent compression for newly written data: an algorithm, and for zlib and zstd an
+        optional level, as `zstd:1`. `no` turns it off.
+      '';
+      extra.compressForce = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = ''
+          Compress every write, rather than giving up on a file whose start does not compress.
+        '';
+      };
+      extra.discard = typed.opt (lib.types.enum [
+        "async"
+        "sync"
+        "off"
+      ]) "How freed blocks are discarded. `null` is btrfs's default, `async` on SSDs since 6.2.";
+      extra.autodefrag = typed.opt lib.types.bool "Whether to defragment files written randomly in small pieces.";
+      extra.ssd = typed.opt lib.types.bool "Whether to use SSD allocation. `null` lets btrfs decide from the device.";
+      toOptions =
+        cfg:
+        typed.valued "subvol" cfg.subvolume
+        ++ typed.valued (if cfg.compressForce then "compress-force" else "compress") cfg.compress
+        ++ lib.optional (cfg.discard != null) (
+          if cfg.discard == "off" then "nodiscard" else "discard=${cfg.discard}"
+        )
+        ++ typed.flag "autodefrag" cfg.autodefrag
+        ++ typed.flag "ssd" cfg.ssd;
     };
 
     boot.initrd.supportedFilesystems.btrfs = {

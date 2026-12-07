@@ -9,7 +9,11 @@ let
 in
 {
   options = {
-    fileSystems = typed.block { fsType = "f2fs"; };
+    fileSystems = typed.block {
+      fsType = "f2fs";
+      extra = { inherit (typed) discard; };
+      toOptions = cfg: typed.flag "discard" cfg.discard;
+    };
 
     boot.initrd.supportedFilesystems.f2fs = {
       enable = lib.mkOption {

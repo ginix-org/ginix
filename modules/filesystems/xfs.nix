@@ -9,7 +9,11 @@ let
 in
 {
   options = {
-    fileSystems = typed.block { fsType = "xfs"; };
+    fileSystems = typed.block {
+      fsType = "xfs";
+      extra = { inherit (typed) discard; };
+      toOptions = cfg: typed.flag "discard" cfg.discard;
+    };
 
     boot.initrd.supportedFilesystems.xfs = {
       enable = lib.mkOption {

@@ -92,6 +92,66 @@ let
           '';
         };
 
+        # mount(8)'s own flags, the ones every filesystem takes. Each is `null` or false by
+        # default, which adds nothing: the entry mounts with whatever the filesystem defaults to.
+        readOnly = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Whether to mount the filesystem read-only (`ro`).";
+        };
+
+        atime = lib.mkOption {
+          type =
+            with lib.types;
+            nullOr (enum [
+              "noatime"
+              "relatime"
+              "strictatime"
+            ]);
+          default = null;
+          example = "noatime";
+          description = ''
+            When reading a file updates its access time: never, only when it is older than the
+            last write (`relatime`, the kernel's default), or on every read. `null` adds nothing.
+          '';
+        };
+
+        lazytime = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Whether to keep timestamp updates in memory until something else writes the inode.";
+        };
+
+        noSuid = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Whether to ignore setuid and setgid bits on this filesystem (`nosuid`).";
+        };
+
+        noDev = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Whether to refuse device nodes on this filesystem (`nodev`).";
+        };
+
+        noExec = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Whether to refuse running programs from this filesystem (`noexec`).";
+        };
+
+        noFail = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Whether a failure to mount this filesystem is not an error (`nofail`).";
+        };
+
+        noAuto = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Whether to leave this filesystem unmounted until asked (`noauto`).";
+        };
+
         neededForBoot = lib.mkOption {
           type = lib.types.bool;
           default = false;
@@ -106,6 +166,21 @@ let
         mountPoint = lib.mkDefault name;
         device = lib.mkIf (lib.elem config.fsType specialFSTypes) (lib.mkDefault config.fsType);
         neededForBoot = lib.mkIf (lib.elem config.mountPoint pathsNeededForBoot) (lib.mkForce true);
+
+        # merged with `options` and whatever a typed entry adds, rather than replacing either
+        options =
+          let
+            flags =
+              lib.optional config.readOnly "ro"
+              ++ lib.optional (config.atime != null) config.atime
+              ++ lib.optional config.lazytime "lazytime"
+              ++ lib.optional config.noSuid "nosuid"
+              ++ lib.optional config.noDev "nodev"
+              ++ lib.optional config.noExec "noexec"
+              ++ lib.optional config.noFail "nofail"
+              ++ lib.optional config.noAuto "noauto";
+          in
+          lib.mkIf (flags != [ ]) flags;
       };
     };
 

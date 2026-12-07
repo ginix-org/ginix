@@ -9,7 +9,11 @@ let
 in
 {
   options = {
-    fileSystems = typed.block { fsType = "vfat"; };
+    fileSystems = typed.block {
+      fsType = "vfat";
+      extra = typed.ownership // typed.permissions;
+      toOptions = typed.ownershipOptions;
+    };
 
     boot.initrd.supportedFilesystems.vfat = {
       enable = lib.mkOption {
