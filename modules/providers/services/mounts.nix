@@ -44,7 +44,18 @@ in
   config = lib.mkIf cfg.mountFilesystems {
     providers.services.units.mount-filesystems = {
       description = "mount the remaining filesystems";
-      type.oneshot.command = "${lib.getExe' pkgs.util-linux "mount"} -a";
+
+      # FreeBSD mount dispatches to a mount_<fstype> helper found on PATH,
+      # and the stage 1's PATH carries no store helpers - so the ESP's
+      # msdosfs helper is named here. A BSD leaf with other fstypes in
+      # fstab extends this path with their helpers.
+      path = lib.optional pkgs.stdenv.hostPlatform.isFreeBSD pkgs.freebsd.mount_msdosfs;
+
+      type.oneshot.command =
+        if pkgs.stdenv.hostPlatform.isFreeBSD then
+          "${lib.getExe' pkgs.freebsd.mount "mount"} -a"
+        else
+          "${lib.getExe' pkgs.util-linux "mount"} -a";
     };
   };
 }

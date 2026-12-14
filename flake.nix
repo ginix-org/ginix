@@ -16,6 +16,7 @@
     {
       nixosModules = import ./modules;
       overlays.without-systemd = import ./overlays/without-systemd.nix;
+      overlays.freebsd-skaware = import ./overlays/freebsd-skaware.nix;
 
       lib.finixSystem =
         {

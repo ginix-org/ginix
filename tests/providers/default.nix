@@ -97,10 +97,15 @@ let
   # not one of the matrix rows: the graph renderer is pure, so what it needs is an evaluation
   # and a look at the text it produced, not four machines which would boot identically.
   graph = import ./core/graph.nix { inherit lib pkgs testLib; };
+
+  # likewise not a VM test, for the opposite reason: the FreeBSD backend has no machine any
+  # harness here could boot, and everything it decides is decided at eval time - so a cross
+  # evaluation asserts the wiring, and the Linux node beside it pins what must not move.
+  s6rc-freebsd = import ./core/s6rc-freebsd.nix { inherit lib pkgs testLib; };
 in
 lib.mapAttrs (_: row backends) core
 // lib.mapAttrs (_: spec: row (lib.subtractLists spec.without backends) spec.file) coreNarrowed
 // perBackend
 // {
-  inherit graph;
+  inherit graph s6rc-freebsd;
 }

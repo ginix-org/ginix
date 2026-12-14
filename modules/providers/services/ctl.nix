@@ -31,6 +31,8 @@ let
 
   # whether there is anything to control: the system tree needs the three operations, and a
   # user tree needs a way in. Reported rather than assumed, the same way `switch.supported` is.
+  # A backend which opts out of live switching therefore withholds `initctl` too: start and
+  # stop in the manifest are the switch operations, empty when there are none.
   supported =
     sw.supported
     && cfg.ctl.status != null
@@ -105,7 +107,9 @@ in
   options.providers.services = {
     ctl.enable = lib.mkOption {
       type = lib.types.bool;
-      default = true;
+      # finix-ctl is a Linux binary (`meta.platforms = linux`): off by default
+      # where it cannot exist, on where it can
+      default = pkgs.stdenv.hostPlatform.isLinux;
       example = false;
       description = ''
         Whether to install `initctl`, the front-end over every implementation's units, where the
@@ -175,9 +179,21 @@ in
   config = lib.mkIf cfg.ctl.enable {
     environment.systemPackages = lib.mkIf supported [ (lib.hiPrio initctl) ];
 
-    warnings = lib.optional (cfg.backend != "none" && cfg.units != { } && !supported) ''
-      the ${cfg.backend} services provider does not report unit state, so `initctl` is not
-      installed - inspecting units needs that implementation's own tool.
-    '';
+    # the warning names the missing report, not `supported`: a backend which
+    # opts out of live switching has state to report and is already warned
+    # about by the switch contract, for the reason that actually applies
+    warnings =
+      lib.optional
+        (
+          cfg.backend != "none"
+          && cfg.units != { }
+          && (
+            cfg.ctl.status == null || (userTrees != { } && (cfg.user.ctl == null || cfg.user.status == null))
+          )
+        )
+        ''
+          the ${cfg.backend} services provider does not report unit state, so `initctl` is not
+          installed - inspecting units needs that implementation's own tool.
+        '';
   };
 }

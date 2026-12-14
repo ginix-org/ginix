@@ -50,10 +50,17 @@ rec {
   # Without this the whole script would run as root, and a step belonging to a unit which asked
   # to run as somebody else would run with more privilege than it asked for - the same failure
   # the contract warns about for `supportedFeatures.user`, arrived at by the back door.
+  #
+  # On FreeBSD there is no setpriv build to reach for; s6-setuidgid is the
+  # boot side's own mechanism there (see the s6-rc backend), and a group the
+  # unit named separately is not honoured by it - `supportedFeatures.group`
+  # is already false for s6-rc, so such a unit is refused up front.
   asUser =
     unit:
     if unit.user == null then
       ""
+    else if pkgs.stdenv.hostPlatform.isFreeBSD then
+      "${lib.getExe' pkgs.s6 "s6-setuidgid"} ${unit.user} "
     else
       "${lib.getExe' pkgs.util-linux "setpriv"} --reuid ${unit.user}"
       + lib.optionalString (unit.group != null) " --regid ${unit.group}"
@@ -76,7 +83,14 @@ rec {
     else
       pkgs.writeShellScript "providers-services-shutdown" (
         lib.concatMapStringsSep "\n" (unit: ''
-          echo "shutdown: ${unit.name}" > /dev/kmsg 2>/dev/null || true
+          ${
+            # /dev/kmsg is Linux; on FreeBSD the caller (the s6-rc stage 1's
+            # shutdown script) has already redirected this script to the console
+            if pkgs.stdenv.hostPlatform.isFreeBSD then
+              ''echo "shutdown: ${unit.name}"''
+            else
+              ''echo "shutdown: ${unit.name}" > /dev/kmsg 2>/dev/null || true''
+          }
           ${stepEnvironment unit}${asUser unit}${unit.type.shutdown.command}
         '') steps
       );

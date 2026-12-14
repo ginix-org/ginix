@@ -1,5 +1,6 @@
 {
   config,
+  options,
   pkgs,
   lib,
   ...
@@ -1116,8 +1117,12 @@ in
     # Where the backend gives an argv, what the kernel starts is finix-init and the backend is
     # what that execs. The preamble - /proc, /sys, /dev, /run, activation, the symlinks naming
     # the generation - is the same work whichever init comes next, and was being written out per
-    # backend as a shell script each one got slightly differently.
-    boot.init = if cfg.exec != null then lib.getExe finixInit else cfg.initExecutable;
+    # backend as a shell script each one got slightly differently. boot.init is set
+    # in the optionalAttrs block at the foot of this file, which declares it only
+    # where the boot module declares the option: a host whose module set has no
+    # boot.init (a BSD host wires providers.services.exec through its own
+    # activation) must not be handed the definition at all, which mkIf false
+    # no longer hides.
 
     # what finix-init needs for itself, and nothing a backend could be asked to need: activation
     # reads /sys and names device nodes, and the generation's symlinks go in /run. The rest of
@@ -1258,7 +1263,8 @@ in
     # The backend's name, not initExecutable: the executable is a generated wrapper carrying the
     # activation script - and, on dinit, the unit fingerprints - so it changes whenever anything
     # does, and an inhibitor which fires on every switch is one nobody reads.
-    system.switch.inhibitors.init = cfg.backend;
+    # The definition itself is in the optionalAttrs block at the foot of
+    # this file, where the switchable-system module declares the option.
 
     # the other half of being PID 1. Every implementation ships binaries under these names, and
     # each one talks only to its own init - finit's poweroff asks finit, over finit's socket -
@@ -1417,5 +1423,11 @@ in
         '';
       }) (lib.filterAttrs (_: unsupportedReadiness) cfg.units)
     );
+  }
+  // lib.optionalAttrs (options ? boot.init) {
+    boot.init = if cfg.exec != null then lib.getExe finixInit else cfg.initExecutable;
+  }
+  // lib.optionalAttrs (options ? system.switch.inhibitors) {
+    system.switch.inhibitors.init = cfg.backend;
   };
 }
