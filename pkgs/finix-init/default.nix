@@ -14,8 +14,8 @@ pkgsStatic.rustPlatform.buildRustPackage {
 
   cargoLock.lockFile = ./Cargo.lock;
 
-  # tested in VMs; PID 1 cannot run in the build sandbox
-  doCheck = false;
+  # the unit tests are pure parsing; the PID 1 behaviour itself is the VM tests' business
+  doCheck = true;
 
   # `--strip-all`: 634k to 463k. Nothing reads the symbols, since panics abort.
   stripAllList = [ "bin" ];

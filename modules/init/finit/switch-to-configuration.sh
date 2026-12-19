@@ -1,4 +1,4 @@
-#!@bash@/bin/bash
+#!@runtimeShell@
 set -euo pipefail
 
 out="@out@"
@@ -20,7 +20,7 @@ case "$action" in
   switch|boot|test)
     ;;
   *)
-    cat >&2 <<EOF
+    "$coreutils/bin/cat" >&2 <<EOF
 Usage: $0 [switch|boot|test]
 
 switch:       make the configuration the boot default and activate now
@@ -32,9 +32,22 @@ EOF
 esac
 
 # Verify this is a NixOS system
-if [[ ! -f /etc/NIXOS && ! "$(grep -E "^ID=\"?$distroId\"?" /etc/os-release 2>/dev/null || true)" ]]; then
-  echo "This is not a NixOS installation!" >&2
-  exit 1
+if [ ! -f /etc/NIXOS ]; then
+  distro=
+  if [ -r /etc/os-release ]; then
+    while IFS= read -r line; do
+      case "$line" in
+        "ID=$distroId" | "ID=\"$distroId\"")
+          distro=1
+          break
+          ;;
+      esac
+    done < /etc/os-release
+  fi
+  if [ -z "$distro" ]; then
+    echo "This is not a NixOS installation!" >&2
+    exit 1
+  fi
 fi
 
 # mkdir -p -m 755 /run/finix
@@ -48,25 +61,25 @@ fi
 
 "$logger/bin/logger" -t finix "starting switch-to-configuration ($action)"
 
-if [[ "$action" != boot && "${NIXOS_NO_CHECK-}" != 1 ]]; then
+if [ "$action" != boot ] && [ "${NIXOS_NO_CHECK-}" != 1 ]; then
   if ! "$inhibitCheck" "$out"; then
     exit 1
   fi
 fi
 
 # install bootloader
-if [[ "$action" == switch || "$action" == boot ]]; then
+if [ "$action" = switch ] || [ "$action" = boot ]; then
   if ! "$installHook" "$out"; then
     exit 1
   fi
 fi
 
 # sync filesystem
-if [[ "${NIXOS_NO_SYNC-}" != 1 ]]; then
+if [ "${NIXOS_NO_SYNC-}" != 1 ]; then
   "$coreutils/bin/sync" -f /nix/store || true
 fi
 
-if [[ "$action" == boot ]]; then
+if [ "$action" = boot ]; then
   exit 0
 fi
 
@@ -79,15 +92,17 @@ if ! "$out/activate"; then
 fi
 
 # Reconcile running services with the new ones. Empty when the backend cannot, which warns.
-if [[ -n "$servicesSwitch" ]]; then
+if [ -n "$servicesSwitch" ]; then
   if ! "$servicesSwitch"; then
-    (( res == 0 )) && res=3
+    if [ "$res" -eq 0 ]; then
+      res=3
+    fi
   fi
 else
   echo "this system's providers.services implementation cannot reconcile units in place; a reboot is needed to apply any change to them" >&2
 fi
 
-if (( res == 0 )); then
+if [ "$res" -eq 0 ]; then
   "$logger/bin/logger" -t finix "finished switching to system configuration $out"
 else
   "$logger/bin/logger" -t finix -p user.err "switching to system configuration $out failed (status $res)"

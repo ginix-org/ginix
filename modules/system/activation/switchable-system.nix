@@ -10,6 +10,10 @@ let
   checkSwitchInhibitors = pkgs.writeShellApplication {
     name = "check-switch-inhibitors";
     runtimeInputs = [ pkgs.jq ];
+    excludeShellChecks = lib.optionals (builtins.baseNameOf pkgs.runtimeShell != "bash") [
+      "SC2187"
+      "SC3040"
+    ];
     text = ''
       incoming="$1"
 

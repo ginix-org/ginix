@@ -16,10 +16,6 @@
         export PATH=${
           lib.makeBinPath [
             config.programs.coreutils.package
-
-            # for `grep`
-            pkgs.gnugrep
-
             pkgs.util-linux
           ]
         }:$PATH
@@ -32,13 +28,16 @@
         chown -f 0:30000 /nix/store
         chmod -f 1775 /nix/store
 
-        # `grep`, not `[[ =~ ]]`: the backend may run this with any POSIX shell
-        if ! findmnt --noheadings --output OPTIONS /nix/store | grep -qE '(^|,)ro(,|$)'; then
-          # not under `set -e`: a store that cannot be made read-only should not stop the boot
-          if ! mount --bind /nix/store /nix/store || ! mount -o remount,ro,bind /nix/store; then
-            echo "remount-nix-store: could not make /nix/store read-only; continuing" >&2
-          fi
-        fi
+        options="$(findmnt --noheadings --output OPTIONS /nix/store 2>/dev/null | tr '\n' , || true)"
+        case ",$options," in
+          *,ro,*) ;;
+          *)
+            # not under `set -e`: a store that cannot be made read-only should not stop the boot
+            if ! mount --bind /nix/store /nix/store || ! mount -o remount,ro,bind /nix/store; then
+              echo "remount-nix-store: could not make /nix/store read-only; continuing" >&2
+            fi
+            ;;
+        esac
       '';
     };
   };

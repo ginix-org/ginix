@@ -103,4 +103,8 @@ in
   # virtualisation
 
   android = ./virtualisation/android.nix;
+
+  # a read-only erofs root for unkernel's kw layer, with the kw-init hand-off that execs
+  # this system's own init; the host runner that boots the image is the caller's to build
+  unkernel = ./virtualisation/unkernel.nix;
 }

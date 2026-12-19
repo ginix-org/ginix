@@ -111,7 +111,11 @@ let
 
   engine = pkgs.writeShellApplication {
     name = "providers-services-switch";
-    runtimeInputs = [ pkgs.coreutils ];
+    runtimeInputs = [ config.programs.coreutils.package ];
+    excludeShellChecks = lib.optionals (builtins.baseNameOf pkgs.runtimeShell != "bash") [
+      "SC2187"
+      "SC3040"
+    ];
     text = ''
       # Reconcile the running units with the new ones, using the backend's `list`, `activate`
       # and `deactivate`.
@@ -141,10 +145,18 @@ let
       comm -23 "$work/gone" "$work/reload" | comm -23 - "$work/pinned" > "$work/stop"
       comm -23 "$work/arrived" "$work/reload" | comm -23 - "$work/pinned" > "$work/start-set"
 
-      # Filter `incoming` to keep dependency order. Via a file: grep closing a pipe early
-      # raises SIGPIPE under pipefail.
+      # `incoming` is in dependency order. A shell loop, not a grep pipeline: coreutils has no
+      # grep, and a missing one would silently start nothing.
       cut -f1 "$incoming" > "$work/ordered"
-      grep -xF -f "$work/start-set" "$work/ordered" > "$work/start" || true
+      : > "$work/start"
+      while IFS= read -r unit; do
+        while IFS= read -r wanted; do
+          if [ "$unit" = "$wanted" ]; then
+            printf '%s\n' "$unit" >> "$work/start"
+            break
+          fi
+        done < "$work/start-set"
+      done < "$work/ordered"
 
       if [ -s "$work/stop" ]; then
         echo "stopping: $(tr '\n' ' ' < "$work/stop")"

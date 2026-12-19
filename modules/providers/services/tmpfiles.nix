@@ -220,7 +220,7 @@ in
 
       # A failed rule is reported, not fatal: most daemons wait on this unit.
       type.oneshot.command = pkgs.writeShellScript "tmpfiles-setup" ''
-        export PATH=${lib.makeBinPath [ pkgs.coreutils ]}:$PATH
+        export PATH=${lib.makeBinPath [ config.programs.coreutils.package ]}:$PATH
 
         # Each rule is logged before it runs, so a hung rule is the last line.
         log=/run/tmpfiles-setup.log
