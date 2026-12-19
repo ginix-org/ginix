@@ -3,7 +3,9 @@
 use crate::latch::Latches;
 use crate::manifest::Manifest;
 use crate::proc;
+use std::ffi::OsString;
 use std::io::BufRead;
+use std::os::unix::ffi::OsStringExt;
 use std::process::{Command, ExitCode};
 use std::time::Duration;
 
@@ -26,6 +28,9 @@ pub fn list(manifest: &Manifest) -> ExitCode {
 /// Start each unit named on stdin. Names not in this generation are skipped.
 ///
 /// The stop file is cleared here, just before starting, where it cannot race a running loop.
+///
+/// Each job gets the environment it would have at boot, not the caller's: a switch runs from
+/// whatever shell started it.
 pub fn activate(manifest: &Manifest, manifest_path: &str) -> ExitCode {
     let latches = Latches::new(&manifest.latch_dir);
     if let Err(e) = latches.ensure() {
@@ -38,6 +43,8 @@ pub fn activate(manifest: &Manifest, manifest_path: &str) -> ExitCode {
         return ExitCode::from(1);
     };
 
+    let environment = boot_environment();
+
     for name in names_on_stdin() {
         if !manifest.units.contains_key(&name) {
             continue;
@@ -46,7 +53,11 @@ pub fn activate(manifest: &Manifest, manifest_path: &str) -> ExitCode {
         let _ = std::fs::remove_file(latches.stop(&name));
 
         let mut cmd = Command::new(&exe);
-        cmd.arg("job").arg(manifest_path).arg(&name);
+        cmd.arg("job")
+            .arg(manifest_path)
+            .arg(&name)
+            .env_clear()
+            .envs(environment.iter().map(|(k, v)| (k, v)));
 
         if let Err(e) = proc::spawn_detached(&mut cmd) {
             eprintln!("finix-rc activate: {name}: {e}");
@@ -112,5 +123,23 @@ fn names_on_stdin() -> Vec<String> {
         .map_while(Result::ok)
         .map(|l| l.trim().to_string())
         .filter(|l| !l.is_empty())
+        .collect()
+}
+
+/// PID 1's environment, which is what `finix-rc init` and every job it starts inherit: no PID 1
+/// that hosts finix-rc changes it. Empty if it cannot be read.
+fn boot_environment() -> Vec<(OsString, OsString)> {
+    let Ok(raw) = std::fs::read("/proc/1/environ") else {
+        return Vec::new();
+    };
+
+    raw.split(|&b| b == 0)
+        .filter_map(|pair| {
+            let eq = pair.iter().position(|&b| b == b'=')?;
+            Some((
+                OsString::from_vec(pair[..eq].to_vec()),
+                OsString::from_vec(pair[eq + 1..].to_vec()),
+            ))
+        })
         .collect()
 }

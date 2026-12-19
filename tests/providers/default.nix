@@ -40,6 +40,7 @@ let
     readiness = ./core/readiness.nix;
     switching = ./core/switching.nix;
     switch-dependants = ./core/switch-dependants.nix;
+    switch-environment = ./core/switch-environment.nix;
     logging = ./core/logging.nix;
     logging-requires = ./core/logging-requires.nix;
     users = ./core/users.nix;
