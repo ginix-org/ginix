@@ -28,10 +28,7 @@ in
       services.sysklogd.extraConfig = "*.* /var/log/test.log";
 
       # each unit's output to syslog, tagged with the unit's name
-      providers.services.log.command = [
-        "${pkgs.callPackage ../../../pkgs/perp { }}/bin/sissylog"
-        "%n"
-      ];
+      services.sissylog.enable = true;
 
       providers.services.units = {
         # talks once it starts, then stays up
