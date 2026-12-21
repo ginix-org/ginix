@@ -40,13 +40,8 @@ let
       ) (removeAttrs variant lifecycle);
 
       body = {
-        # `type` carries the command and readiness of whichever kind this is, so it covers
-        # on its own what three separate fields used to.
-        #
-        # Less the lifecycle options, which live on the kind too but are hashed below in
-        # the shape they had when they were the unit's own - so that moving them changed no
-        # fingerprint, and the first switch across that move restarted nothing. `terminal`
-        # and `restartIfChanged` were never part of it, and are not now.
+        # Lifecycle options are hashed separately below, in their original shape.
+        # `terminal` and `restartIfChanged` are not hashed.
         type.${kind} = variantHash;
 
         inherit (unit)
@@ -59,14 +54,8 @@ let
         timeoutKill = variant.timeoutKill or null;
         path = map toString unit.path;
 
-        # the files the unit reads and does not name. Everything else here is something
-        # the unit says about itself; this is the one thing it cannot, since a daemon
-        # reading /etc/foo.conf at a fixed path leaves no trace of that in its own
-        # definition. See the option for why that matters.
         reloadTriggers = map toString (variant.reloadTriggers or [ ]);
 
-        # what it waits for is part of what it is: the same command started after something
-        # else is a different unit
         inherit (unit) requires;
       };
     in

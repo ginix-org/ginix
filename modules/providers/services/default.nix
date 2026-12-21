@@ -641,7 +641,6 @@ in
         '';
       };
 
-
       readiness = lib.mkOption {
         type = lib.types.listOf (
           lib.types.enum [
