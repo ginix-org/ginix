@@ -40,7 +40,7 @@ in
       # a question of afterwards. This keeps a copy in a file, because the thing being asserted
       # below is the *absence* of a message - and absence is not something wait_for_console_text
       # can answer.
-      environment.etc."syslog.conf".source = lib.mkForce (
+      services.sysklogd.syslogConf = lib.mkForce (
         pkgs.writeText "syslog.conf" ''
           *.* /dev/console
 

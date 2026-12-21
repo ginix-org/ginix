@@ -23,7 +23,11 @@ in
         "polkit"
       ];
 
-      type.service.command = "${cfg.package}/libexec/upowerd";
+      type.service = {
+        etc = cfg.etcProjection;
+
+        command = "${cfg.package}/libexec/upowerd";
+      };
     };
   };
 }

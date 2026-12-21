@@ -43,12 +43,11 @@ in
 
           exec ${lib.getExe' cfg.package "dnsmasq"} --keep-in-foreground \
             --user=${cfg.user} --group=${cfg.group} \
-            --conf-file=${config.environment.etc."dnsmasq.conf".source}
+            --conf-file=${cfg.configFile}
         '';
 
-        # re-reads /etc/hosts on SIGHUP
-        reloadTriggers = [ config.environment.etc.hosts.source ];
-        reload = "${lib.getExe' pkgs.procps "pkill"} -HUP -x dnsmasq";
+        # no reload: SIGHUP does not reread the config file, and a conf
+        # change changes the fingerprint anyway; hosts changes restart it
       };
     };
 

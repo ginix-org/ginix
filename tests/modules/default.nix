@@ -225,6 +225,8 @@ let
     # to pick on somebody's behalf, since moving between them means a dump and a restore
     postgresql = "package, the major version to run";
 
+    system76-scheduler = "configFile";
+
     # each drives a driver rather than installing one, and each asserts as much
     nvidia-settings = "hardware.nvidia.enable, the driver it configures";
     nvidia-persistenced = "hardware.nvidia.enable, the driver it keeps loaded";

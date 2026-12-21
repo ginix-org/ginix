@@ -26,12 +26,10 @@ in
       path = cfg.extraPackages;
 
       type.service = {
-        command = "${cfg.package}/bin/forgejo-runner daemon --config /etc/forgejo-runner/config.yml";
+        command = "${cfg.package}/bin/forgejo-runner daemon --config ${cfg.configFile}";
 
         # time for running jobs to finish
         stopTimeout = lib.mkDefault 300;
-
-        reloadTriggers = [ config.environment.etc."forgejo-runner/config.yml".source ];
       };
     };
 

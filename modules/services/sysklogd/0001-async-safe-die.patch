@@ -1,0 +1,63 @@
+diff --git a/src/syslogd.c b/src/syslogd.c
+index ebf8e6e..1792a86 100644
+--- a/src/syslogd.c
++++ b/src/syslogd.c
+@@ -110,6 +110,7 @@ char  ctty[]    = _PATH_CONSOLE;
+ static volatile sig_atomic_t debugging_on;
+ static volatile sig_atomic_t restart;
+ static volatile sig_atomic_t rotate_signal;
++static volatile sig_atomic_t exit_signo;
+ 
+ static const char version_info[] = PACKAGE_NAME " v" PACKAGE_VERSION;
+ 
+@@ -229,6 +230,7 @@ static void notifier_invoke(const char *logfile);
+ static void notifier_free_all(void);
+ void        reload(int);
+ static void signal_rotate(int sig);
++static void signal_exit(int sig);
+ static int  validate(struct sockaddr *sa, const char *hname);
+ static int  waitdaemon(int);
+ static void timedout(int);
+@@ -717,6 +719,13 @@ no_klogd:
+ 			rotate_all_files();
+ 		}
+ 
++		if (exit_signo) {
++			int signo = exit_signo;
++
++			exit_signo = 0;
++			die(signo);
++		}
++
+ 		if (rc < 0) {
+ 			if (errno != EINTR)
+ 				ERR("select()");
+@@ -3195,9 +3204,9 @@ static void signal_init(void)
+ 	sa.sa_flags = SA_RESTART | SA_NODEFER;
+ 	sigemptyset(&sa.sa_mask);
+ 
+-	SIGNAL(SIGTERM, die);
+-	SIGNAL(SIGINT,  Debug ? die : SIG_IGN);
+-	SIGNAL(SIGQUIT, Debug ? die : SIG_IGN);
++	SIGNAL(SIGTERM, signal_exit);
++	SIGNAL(SIGINT,  Debug ? signal_exit : SIG_IGN);
++	SIGNAL(SIGQUIT, Debug ? signal_exit : SIG_IGN);
+ 	SIGNAL(SIGUSR1, Debug ? debug_switch : SIG_IGN);
+ 	SIGNAL(SIGUSR2, signal_rotate);
+ #ifdef SIGXFSZ
+@@ -4740,6 +4749,15 @@ static void signal_rotate(int sig)
+ 	rotate_signal++;
+ }
+ 
++/*
++ * SIGTERM/SIGINT/SIGQUIT: die() is not async-signal-safe (it logs and
++ * frees memory); record the signal, the main loop calls die().
++ */
++static void signal_exit(int sig)
++{
++	exit_signo = sig;
++}
++
+ /**
+  * Local Variables:
+  *  indent-tabs-mode: t

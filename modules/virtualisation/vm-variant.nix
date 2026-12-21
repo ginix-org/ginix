@@ -118,15 +118,17 @@ in
     # no bootloader: qemu boots the kernel directly
     providers.bootloader.backend = lib.mkVMOverride "none";
 
-    # syslog to the console, so the boot log continues after syslogd starts
-    environment.etc."syslog.conf" = lib.mkIf config.services.sysklogd.enable (
-      lib.mkVMOverride {
-        text = ''
+    # syslog to the console, so the boot log continues after syslogd starts.
+    # Priority 60 (between plain and mkForce) preserves the old farm-entry
+    # precedence: a test's mkForce syslog.conf still wins, a plain one does not.
+    services.sysklogd.syslogConf = lib.mkIf config.services.sysklogd.enable (
+      lib.mkOverride 60 (
+        pkgs.writeText "syslog.conf" ''
           *.* /dev/console
 
           include /etc/syslog.d/*.conf
-        '';
-      }
+        ''
+      )
     );
 
     # A writable store: an overlay over the read-only 9p store, with its upper layer on the

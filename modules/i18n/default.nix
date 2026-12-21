@@ -101,13 +101,17 @@
         lib.setPrio (-1) config.i18n.glibcLocales
       );
 
-    # ‘/etc/locale.conf’ is used by systemd.
-    environment.etc."locale.conf".text = ''
-      LANG=${config.i18n.defaultLocale}
-      ${lib.concatStringsSep "\n" (
-        lib.mapAttrsToList (n: v: "${n}=${v}") config.i18n.extraLocaleSettings
-      )}
-    '';
+    # only systemd reads /etc/locale.conf (PID 1 applies it to its units);
+    # login sessions get the locale from pam_env.conf below
+    environment.etc."locale.conf" = {
+      enable = config.providers.services.backend == "systemd";
+      text = ''
+        LANG=${config.i18n.defaultLocale}
+        ${lib.concatStringsSep "\n" (
+          lib.mapAttrsToList (n: v: "${n}=${v}") config.i18n.extraLocaleSettings
+        )}
+      '';
+    };
 
     # Populate /etc/security/pam_env.conf.
     security.pam.environment = lib.mapAttrs (_: v: { override = v; }) (

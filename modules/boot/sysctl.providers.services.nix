@@ -17,6 +17,8 @@ let
 in
 {
   config = {
+    # landed for sysctl --system, which reads /etc/sysctl.d by default; the
+    # unit applies the same generated file directly
     environment.etc."sysctl.d/60-finix.conf".source = sysctlConf;
 
     providers.services.units.sysctl = {

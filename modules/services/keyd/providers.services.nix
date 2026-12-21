@@ -20,14 +20,12 @@ in
       ++ config.providers.services.lib.present [ "syslogd" ]
       ++ config.providers.devices.lib.upTo "settled";
 
-      # every source file of /etc/keyd; a change reloads keyd (see `reload`)
-      type.service.reloadTriggers = lib.mapAttrsToList (_: v: v.source) cfg.configTree;
-
+      # restart, not reload: a reload would reread the pinned projection, and
+      # a changed keyboard config is a new projection
       type.service = {
-        command = "${cfg.package}/bin/keyd";
+        etc = cfg.etcProjection;
 
-        # re-reads the configuration without dropping the keyboard grabs
-        reload = "${cfg.package}/bin/keyd reload";
+        command = "${cfg.package}/bin/keyd";
       };
 
       environment = lib.optionalAttrs cfg.debug { KEYD_DEBUG = "2"; };

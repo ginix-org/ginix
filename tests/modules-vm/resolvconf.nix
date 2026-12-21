@@ -73,6 +73,13 @@
     with subtest("and the nameserver from it reaches /etc/resolv.conf"):
         client.wait_until_succeeds("grep -q 'nameserver 192.168.1.2' /etc/resolv.conf", timeout=60)
 
+    with subtest("and /etc/resolv.conf is still the live symlink"):
+        # dhcpcd's hook invokes resolvconf by name; without the landed
+        # config openresolv defaults would replace the symlink with a file
+        client.succeed(
+            "test -L /etc/resolv.conf && test $(readlink /etc/resolv.conf) = /run/resolvconf/resolv.conf"
+        )
+
     client.shutdown()
     server.shutdown()
   '';

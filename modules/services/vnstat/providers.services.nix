@@ -1,7 +1,6 @@
 # services.vnstat as providers.services units.
 {
   config,
-  pkgs,
   lib,
   ...
 }:
@@ -16,14 +15,12 @@ in
       description = "vnStat network traffic monitor";
       requires = [ "tmpfiles-setup" ] ++ config.providers.services.lib.present [ "syslogd" ];
 
-      # read from /etc, which the command does not name
-      type.service.reloadTriggers = [ cfg.configFile ];
-
       type.service = {
         command = "${cfg.package}/bin/vnstatd ${lib.escapeShellArgs cfg.extraArgs}";
 
-        # vnstatd rereads its configuration on SIGHUP; a restart loses unwritten data
-        reload = "${lib.getExe' pkgs.procps "pkill"} -HUP -x vnstatd";
+        # no reload: vnstatd rereads the config from its startup argv on
+        # SIGHUP, so a changed store path would never be picked up; the
+        # restart on settings change loses unwritten data, accepted
       };
     };
 

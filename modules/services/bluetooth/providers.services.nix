@@ -23,7 +23,7 @@ in
       ];
 
       type.service.command =
-        "${cfg.package}/libexec/bluetooth/bluetoothd -f /etc/bluetooth/main.conf"
+        "${cfg.package}/libexec/bluetooth/bluetoothd -f ${cfg.configFile}"
         + lib.optionalString cfg.debug " -d";
     };
   };

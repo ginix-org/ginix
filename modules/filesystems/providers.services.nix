@@ -68,7 +68,7 @@ in
           # tolerant: a swapfile that cannot be enabled is reported but does not stop the boot
           type.oneshot.command = toString (
             pkgs.writeShellScript "swapon-fstab" ''
-              if ! ${pkgs.util-linuxMinimal}/bin/swapon -a; then
+              if ! ${pkgs.util-linuxMinimal}/bin/swapon -a -T ${config.system.build.fstabFile}; then
                 echo "swap: swapon -a failed; continuing without the fstab swap devices" >&2
               fi
             ''

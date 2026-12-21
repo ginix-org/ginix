@@ -588,7 +588,7 @@ Additional configuration can be declared for dnsmasq under the `services.dnsmasq
 - `package`: the package to use for dnsmasq
 - `user`: user account under which dnsmasq runs; automatically created if left as the default value
 - `group`: group account under which dnsmasq runs; automatically created if left as the default value
-- `settings`: freeform configuration written to `/etc/dnsmasq.conf`; see [upstream documentation](https://www.thekelleys.org.uk/dnsmasq/doc.html) for all available keys
+- `settings`: freeform configuration passed to the daemon by store path; see [upstream documentation](https://www.thekelleys.org.uk/dnsmasq/doc.html) for all available keys
 
 `settings` uses dnsmasq.conf syntax: list values are written as repeated directives, boolean `true` values are written as bare directives, and boolean `false` values are omitted. The service automatically waits for every interface listed under `settings.interface` to come up. DHCP leases are written to `/var/lib/dnsmasq/dnsmasq.leases` by default.
 
@@ -935,7 +935,7 @@ Additional configuration can be declared under the `services.bluetooth.*` attrib
 
 - `package`: the package to use for bluez
 - `debug`: whether to enable debug logging
-- `settings`: freeform configuration written to `/etc/bluetooth/main.conf`, organized by INI section; see [upstream documentation](https://github.com/bluez/bluez/blob/master/src/main.conf) for all available keys
+- `settings`: freeform configuration passed to the daemon by store path, organized by INI section; see [upstream documentation](https://github.com/bluez/bluez/blob/master/src/main.conf) for all available keys
 
 By default, finix sets `General.ControllerMode` to `dual` and `Policy.AutoEnable` to `true`, which powers on your Bluetooth adapter at boot. Both can be overridden:
 

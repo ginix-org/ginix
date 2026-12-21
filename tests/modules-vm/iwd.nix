@@ -13,6 +13,7 @@
   pkgs,
   lib,
   backend,
+  resolvconf ? true,
   ...
 }:
 let
@@ -29,7 +30,7 @@ let
   '';
 in
 {
-  name = "modules.iwd-${backend}";
+  name = "modules.iwd-${backend}${lib.optionalString (!resolvconf) "-no-resolvconf"}";
 
   nodes.machine =
     { config, ... }:
@@ -43,7 +44,13 @@ in
       services.iwd.enable = true;
 
       # the line whose absence leaves a wifi machine with no resolver
-      programs.resolvconf.enable = true;
+      programs.resolvconf.enable = resolvconf;
+
+      # a settings change the live-switch subtest switches to: iwd restarts
+      # on the new projection, whose main.conf carries this section
+      specialisation.debug = {
+        services.iwd.settings.Debug.Enable = true;
+      };
 
       # iwd is told to leave the second radio alone.
       #
@@ -56,7 +63,6 @@ in
       # still the module's.
       providers.services.units.iwd.type.service.command = lib.mkForce (
         pkgs.writeShellScript "iwd" ''
-          # restart trigger: ${config.services.iwd.configFile}
           exec ${config.services.iwd.package}/libexec/iwd --nointerfaces=wlan1
         ''
       );
@@ -209,10 +215,48 @@ in
     with subtest("iwd configures the link itself"):
         machine.wait_until_succeeds("ip -4 addr show wlan0 | grep -q 10.9.9.", timeout=60)
 
+  ''
+  + lib.optionalString resolvconf ''
     with subtest("and the nameservers reach /etc/resolv.conf"):
         # the whole point: iwd is handed NameResolvingService = resolvconf, and this is what
         # that is worth. With the option off it is told "none" and writes nothing at all.
         machine.wait_until_succeeds("grep -q 'nameserver 10.9.9.1' /etc/resolv.conf", timeout=60)
+  ''
+  + ''
+    with subtest("iwd runs with its own /etc, not the global one"):
+        # the daemon's /etc has the config, the global /etc does not
+        machine.fail("test -e /etc/iwd/main.conf")
+        machine.succeed(
+            "pid=$(pgrep -x iwd | head -n 1); test -n $pid"
+            " && test -e /proc/$pid/root/etc/iwd/main.conf"
+            " && test $(readlink /proc/$pid/ns/mnt) != $(readlink /proc/1/ns/mnt)"
+        )
+  ''
+  + lib.optionalString resolvconf ''
+    with subtest("and its resolv.conf is the live file resolvconf writes"):
+        machine.succeed(
+            "pid=$(pgrep -x iwd | head -n 1); test -n $pid"
+            " && grep -q 'nameserver 10.9.9.1' /proc/$pid/root/etc/resolv.conf"
+            " && test $(readlink /proc/$pid/root/etc/resolv.conf) = /run/resolvconf/resolv.conf"
+        )
+  ''
+  + ''
+
+    with subtest("a settings change switches in a new projection"):
+        # a settings change restarts iwd onto the new projection
+        old_pid = machine.succeed("pgrep -x iwd").strip().splitlines()[0]
+        machine.succeed(
+            "set -o pipefail; /run/current-system/specialisation/debug/bin/switch-to-configuration test 2>&1 | tee /dev/console"
+        )
+        machine.wait_until_succeeds(
+            f"pid=$(pgrep -x iwd | head -n 1); test -n $pid && test $pid != {old_pid}",
+            timeout=60,
+        )
+        machine.wait_until_succeeds(
+            "grep -q '^Enable=true' /proc/$(pgrep -x iwd | head -n 1)/root/etc/iwd/main.conf",
+            timeout=60,
+        )
+        machine.wait_until_succeeds("ip -4 addr show wlan0 | grep -q 10.9.9.", timeout=60)
 
     machine.shutdown()
   '';

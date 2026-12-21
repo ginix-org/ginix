@@ -40,9 +40,11 @@ let
     tmpfiles-hostile = ./tmpfiles-hostile.nix;
     resolvconf = ./resolvconf.nix;
     iwd = ./iwd.nix;
+    iwd-no-resolvconf = ./iwd-no-resolvconf.nix;
     s6-log = ./s6-log.nix;
     s6-socklog = ./s6-socklog.nix;
     sissylog = ./sissylog.nix;
+    etc-projection = ./etc-projection.nix;
   };
 
   # one row: the same test file, instantiated once per implementation

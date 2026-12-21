@@ -24,12 +24,12 @@ in
   };
 
   config = {
-    environment.variables.TZDIR = "/etc/zoneinfo";
-
-    environment.etc.zoneinfo.source = tzdir;
+    # the store tzdata directly: no farm entry for all of zoneinfo.
+    # Processes without TZDIR fall back to /etc/localtime below.
+    environment.variables.TZDIR = tzdir;
 
     environment.etc.localtime = lib.mkIf (config.time.timeZone != null) {
-      source = "/etc/zoneinfo/${config.time.timeZone}";
+      source = "${tzdir}/${config.time.timeZone}";
       mode = "direct-symlink";
     };
   };

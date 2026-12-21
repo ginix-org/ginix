@@ -47,7 +47,7 @@ in
           persistent = true;
           randomDelay = true;
 
-          command = "${pkgs.util-linux}/bin/fstrim --listed-in /etc/fstab:/proc/self/mountinfo --verbose --quiet-unsupported";
+          command = "${pkgs.util-linux}/bin/fstrim --listed-in ${config.system.build.fstabFile}:/proc/self/mountinfo --verbose --quiet-unsupported";
         };
       };
   };

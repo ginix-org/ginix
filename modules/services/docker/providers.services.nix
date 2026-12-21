@@ -29,8 +29,7 @@ in
       type.service = {
         command = "${cfg.package}/bin/dockerd " + lib.escapeShellArgs cfg.extraArgs;
 
-        # dockerd reloads on SIGHUP
-        reload = "${pkgs.procps}/bin/pkill -HUP -x dockerd";
+        # no reload: dockerd rereads its startup config file on SIGHUP
 
         # sd_notify where observable, otherwise ready once spawned
         readiness = [

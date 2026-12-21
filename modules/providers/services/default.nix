@@ -40,6 +40,9 @@ let
   # the preamble the kernel runs before any backend: see pkgs/finix-init
   finixInit = pkgs.callPackage ../../../pkgs/finix-init { };
 
+  # the per-service /etc wrapper: see pkgs/etc-exec
+  etcExec = pkgs.callPackage ../../../pkgs/etc-exec { };
+
   # the same waiting a service's `waitFor` readiness does, handed to modules as commands
   readinessLib = import ./readiness.nix { inherit pkgs lib; };
 
@@ -249,6 +252,31 @@ let
                     '';
                   };
 
+                  etc = lib.mkOption {
+                    type = with lib.types; nullOr pathOrStr;
+                    default = null;
+                    description = ''
+                      A directory bind-mounted over `/etc` before this unit's command
+                      runs, for programs that read configuration only from fixed
+                      paths under `/etc`. The directory appears as `/etc`. A
+                      compound command (`&&`, `;`, pipes, redirects, env
+                      assignments) runs as a generated script inside the
+                      namespace instead of being exec'd directly. Available on
+                      `service`, `oneshot` and
+                      `shutdown` units alike. The command is exec'd under
+                      `etc-exec`, so its PID and signals are its own (with
+                      `startTimeout`, `timeout` remains the parent).
+
+                      Needs root, and is refused otherwise: a unit with `user`
+                      or `group` set, a unit in a user tree (whose supervisor
+                      is never root), and a `service` also setting `reload`
+                      (a reload rereads the pinned projection, never the new
+                      one — drop `reload` so a change restarts the unit).
+                      Initrd units are root-only by assertion, so they are
+                      not affected.
+                    '';
+                  };
+
                   # bounds a oneshot with `timeout`, which works on every implementation
                   oneshotCommand =
                     oneshot:
@@ -256,6 +284,34 @@ let
                       oneshot.command
                     else
                       "${lib.getExe' pkgs.coreutils "timeout"} ${toString oneshot.startTimeout} ${oneshot.command}";
+
+                  # prefixes a unit's command with etc-exec; a compound command
+                  # runs from a generated script inside the namespace, so all
+                  # of it is projected (a quoted `sh -c` argument would not
+                  # survive every backend's command splitting)
+                  commandNeedsShell =
+                    command:
+                    lib.any (needle: lib.hasInfix needle command) [
+                      "&&"
+                      "||"
+                      ";"
+                      "|"
+                      ">"
+                      "<"
+                      "`"
+                      "$("
+                      "\n"
+                    ]
+                    || builtins.match "[A-Za-z_][A-Za-z0-9_]*=.*" command != null;
+
+                  etcCommand =
+                    unit:
+                    if unit.etc == null then
+                      unit.command
+                    else if commandNeedsShell unit.command then
+                      "${lib.getExe etcExec} ${unit.etc} ${pkgs.writeShellScript "etc-command" unit.command}"
+                    else
+                      "${lib.getExe etcExec} ${unit.etc} ${unit.command}";
 
                   waitFor = lib.mkOption {
                     description = ''
@@ -334,7 +390,7 @@ let
                   reload = lib.mkOption {
                     type = with lib.types; nullOr program;
                     default = null;
-                    example = lib.literalExpression ''"''${pkgs.keyd}/bin/keyd reload"'';
+                    example = lib.literalExpression ''"''${pkgs.dbus}/bin/dbus-send --system --type=method_call --dest=org.freedesktop.DBus / org.freedesktop.DBus.ReloadConfig"'';
                     description = ''
                       Command that makes this daemon re-read its configuration. Run directly,
                       not through the supervisor.
@@ -410,6 +466,7 @@ let
                   lib.types.attrTag {
                     service = lib.mkOption {
                       description = "A long-running process.";
+                      apply = svc: svc // { command = etcCommand svc; };
                       type = lib.types.submodule {
                         options = {
                           inherit
@@ -421,6 +478,7 @@ let
                             reloadTriggers
                             startTimeout
                             stopTimeout
+                            etc
                             ;
                         };
                       };
@@ -433,7 +491,12 @@ let
                         To wait for something to appear, use a command from
                         {option}`providers.services.lib.waitFor`.
                       '';
-                      apply = oneshot: oneshot // { command = oneshotCommand oneshot; };
+                      apply =
+                        oneshot:
+                        oneshot
+                        // {
+                          command = oneshotCommand (oneshot // { command = etcCommand oneshot; });
+                        };
                       type = lib.types.submodule {
                         options = {
                           inherit
@@ -442,6 +505,7 @@ let
                             restartIfChanged
                             reloadTriggers
                             startTimeout
+                            etc
                             ;
                         };
                       };
@@ -454,8 +518,14 @@ let
                         Shutdown units run as one script, ordered by {option}`requires`, which
                         may name only other shutdown units.
                       '';
+                      apply = unit: unit // { command = etcCommand unit; };
                       type = lib.types.submodule {
-                        options = { inherit command; };
+                        options = {
+                          inherit
+                            command
+                            etc
+                            ;
+                        };
                       };
                     };
                   }
@@ -1132,6 +1202,24 @@ in
           It observes: ${lib.concatStringsSep ", " cfg.supportedFeatures.readiness}
         '';
       }) (lib.filterAttrs (_: unsupportedReadiness) cfg.units)
-    );
+    )
+
+    # a projection needs root (etc-exec unshares a mount namespace); a reload
+    # would reread the pinned projection, never the new one
+    ++ lib.mapAttrsToList (name: unit: {
+      assertion =
+        let
+          projected = unit.type.service.etc or unit.type.oneshot.etc or unit.type.shutdown.etc or null;
+        in
+        projected == null || (unit.user == null && unit.group == null);
+      message = "providers.services.units.${name} sets `etc`, which needs root: remove `user`/`group`.";
+    }) cfg.units
+    ++ lib.mapAttrsToList (name: unit: {
+      assertion = (unit.type.service.etc or null) == null || (unit.type.service.reload or null) == null;
+      message = ''
+        providers.services.units.${name} sets both `etc` and `reload`: a reload rereads the
+        pinned projection, never the new one. Drop `reload` so a change restarts the unit.
+      '';
+    }) cfg.units;
   };
 }

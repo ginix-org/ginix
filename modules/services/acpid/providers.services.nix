@@ -14,8 +14,12 @@ in
       description = "acpi daemon";
       requires = [ "tmpfiles-setup" ] ++ config.providers.services.lib.present [ "syslogd" ];
 
-      # `--foreground`, so the process running is the whole of what any backend can observe
-      type.service.command = "${pkgs.acpid}/bin/acpid --foreground --netlink";
+      type.service = {
+        etc = cfg.etcProjection;
+
+        # `--foreground`, so the process running is the whole of what any backend can observe
+        command = "${pkgs.acpid}/bin/acpid --foreground --netlink";
+      };
     };
   };
 }

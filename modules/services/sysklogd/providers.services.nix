@@ -14,6 +14,9 @@ in
       description = "system logging daemon";
 
       type.service = {
+        # its own /etc: syslog.conf has no -f, so it is read at the fixed path
+        etc = cfg.etcProjection;
+
         command = "${cfg.package}/bin/syslogd -F";
 
         # ready once it listens on /dev/log, not merely once running. A datagram socket, so the

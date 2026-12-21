@@ -26,8 +26,7 @@ in
       # iwd runs resolvconf by name when it has one
       path = lib.optional config.programs.resolvconf.enable config.programs.resolvconf.package;
 
-      # /etc/iwd/main.conf's source, so a change restarts the daemon
-      type.service.reloadTriggers = [ cfg.configFile ];
+      type.service.etc = cfg.etcProjection;
 
       type.service.command = "${cfg.package}/libexec/iwd${lib.optionalString cfg.debug " -d"}";
     };

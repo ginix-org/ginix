@@ -121,7 +121,7 @@ in
     # something which *is* the logger - rsyslog - has to be able to be the one instead
     services.sysklogd.enable = lib.mkDefault true;
 
-    environment.etc."syslog.conf".source = pkgs.writeText "syslog.conf" ''
+    services.sysklogd.syslogConf = pkgs.writeText "syslog.conf" ''
       # log *all* messages to console so they're visible in tests
       *.* /dev/console
 

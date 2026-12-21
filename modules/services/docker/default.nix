@@ -210,7 +210,7 @@ in
     };
 
     services.docker.extraArgs = [
-      "--config-file=/etc/docker/daemon.json"
+      "--config-file=${configFile}"
     ]
     ++ lib.optionals cfg.debug [
       "--debug"
@@ -235,7 +235,6 @@ in
       "net.ipv4.conf.default.forwarding" = lib.mkOverride 98 true;
     };
 
-    environment.etc."docker/daemon.json".source = configFile;
     environment.systemPackages = [
       cfg.package
     ];

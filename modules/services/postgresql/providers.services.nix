@@ -45,8 +45,9 @@ in
       type.service = {
         command = "${lib.getExe' cfg.package "postgres"} " + lib.escapeShellArgs cfg.extraArgs;
 
-        # SIGHUP rereads the configuration. Not `pg_ctl reload`, which refuses to run as root.
-        reload = "${lib.getExe' pkgs.coreutils "kill"} -HUP \"$(${lib.getExe' pkgs.coreutils "head"} -n1 ${cfg.dataDir}/postmaster.pid)\"";
+        # no reload: postgres rereads its startup config file on SIGHUP, so
+        # a changed store path would never be picked up; restart instead
+        # (stopTimeout above covers the shutdown checkpoint)
       };
 
       path = [ cfg.package ];

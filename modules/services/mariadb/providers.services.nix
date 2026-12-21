@@ -29,7 +29,7 @@ in
         ];
         text = ''
           if ! test -e '${cfg.dataDir}/mysql'; then
-            ${cfg.package}/bin/mysql_install_db --defaults-file=/etc/my.cnf ${mysqldOptions}
+            ${cfg.package}/bin/mysql_install_db --defaults-file=${cfg.configFile} ${mysqldOptions}
             touch '${cfg.dataDir}/mysql_init'
           fi
         '';
@@ -55,7 +55,7 @@ in
       type.service.stopTimeout = 120;
 
       type.service = {
-        command = "${cfg.package}/bin/mysqld --defaults-file=/etc/my.cnf ${mysqldOptions}";
+        command = "${cfg.package}/bin/mysqld --defaults-file=${cfg.configFile} ${mysqldOptions}";
 
         # notify where the backend supports it
         readiness = [

@@ -23,8 +23,11 @@ in
         "polkit"
       ];
 
-      type.service.command =
-        "${cfg.package}/libexec/udisks2/udisksd" + lib.optionalString cfg.debug " --debug";
+      type.service = {
+        etc = cfg.etcProjection;
+
+        command = "${cfg.package}/libexec/udisks2/udisksd" + lib.optionalString cfg.debug " --debug";
+      };
     };
   };
 }

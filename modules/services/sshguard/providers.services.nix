@@ -27,7 +27,11 @@ in
       ]
       ++ lib.optional (cfg.settings.BACKEND == "nft-sets") config.services.nftables.package;
 
-      type.service.command = lib.getExe cfg.package;
+      type.service = {
+        etc = cfg.etcProjection;
+
+        command = lib.getExe cfg.package;
+      };
 
       environment = lib.optionalAttrs cfg.debug {
         SSHGUARD_DEBUG = "1";

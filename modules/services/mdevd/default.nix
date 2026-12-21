@@ -305,7 +305,7 @@ in
       nlgroups = lib.mkIf devices.forwardEvents (lib.mkDefault 4);
     };
 
-    environment.etc."mdev.conf".source = mdevConf;
+    # no farm entry: the unit names the store file
 
     system.switch.inhibitors.device-manager = "mdevd";
 

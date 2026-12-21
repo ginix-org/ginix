@@ -73,6 +73,15 @@ assert loggerOf "bob" == "sissylog";
             "grep -q 'talker.*talker-says-hello' /var/log/units", timeout=60
         )
 
+    with subtest("syslogd runs with its own /etc projection"):
+        # config and extraConfig are read from its projection
+        machine.succeed(
+            "pid=$(pgrep -x syslogd | head -n 1); test -n $pid"
+            " && test -e /proc/$pid/root/etc/syslog.conf"
+            " && grep -q '/var/log/units' /proc/$pid/root/etc/syslog.d/nixos.conf"
+            " && test $(readlink /proc/$pid/ns/mnt) != $(readlink /proc/1/ns/mnt)"
+        )
+
     machine.shutdown()
   '';
 }

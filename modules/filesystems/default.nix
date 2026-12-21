@@ -99,6 +99,31 @@ let
   plainSwapDevices = lib.filter (sw: !isEncryptedSwap sw) config.swapDevices;
   encryptedSwapDevices = lib.filter isEncryptedSwap config.swapDevices;
 
+  # The generated fstab. Its unit consumers (mount -a, swapon -a, fstrim) name
+  # it by store path; finit as PID 1 still reads it from /etc (see below).
+  fstabText = ''
+    # This is a generated file.  Do not edit!
+    #
+    # To make changes, edit the fileSystems and swapDevices NixOS options
+    # in your /etc/nixos/configuration.nix file.
+    #
+    # <file system> <mount point>   <type>  <options>       <dump>  <pass>
+
+    # filesystems
+    ${makeFstabEntries (lib.filter (
+      fs:
+      !lib.elem fs.fsType [
+        "luks"
+        "lvm"
+      ]
+    ) fileSystems) { }}
+
+    # swap devices (random-encrypted swap is set up by a unit - see providers.services.nix)
+    ${lib.concatMapStrings makeSwapEntry plainSwapDevices}
+  '';
+
+  fstabFile = pkgs.writeText "fstab" fstabText;
+
 in
 {
   imports = [
@@ -127,6 +152,17 @@ in
     ./xfs.nix
     ./zfs.nix
   ];
+
+  options.system.build.fstabFile = lib.mkOption {
+    type = lib.types.path;
+    internal = true;
+    readOnly = true;
+    default = fstabFile;
+    description = ''
+      The generated fstab: named by store path by mount/swap/fstrim,
+      landed in {file}`/etc/fstab` for finit and interactive mount/swapon.
+    '';
+  };
 
   config = {
     # Add the mount helpers to the system path so that `mount' can find them.
@@ -178,26 +214,13 @@ in
       )
       ++ lib.optional (encryptedSwapDevices != [ ]) pkgs.cryptsetup;
 
-    environment.etc.fstab.text = ''
-      # This is a generated file.  Do not edit!
-      #
-      # To make changes, edit the fileSystems and swapDevices NixOS options
-      # in your /etc/nixos/configuration.nix file.
-      #
-      # <file system> <mount point>   <type>  <options>       <dump>  <pass>
-
-      # filesystems
-      ${makeFstabEntries (lib.filter (
-        fs:
-        !lib.elem fs.fsType [
-          "luks"
-          "lvm"
-        ]
-      ) fileSystems) { }}
-
-      # swap devices (random-encrypted swap is set up by a unit - see providers.services.nix)
-      ${lib.concatMapStrings makeSwapEntry plainSwapDevices}
-    '';
+    # Landed in /etc for the readers that cannot name a store path: finit as
+    # PID 1 mounts and fscks from /etc/fstab before any unit runs (there is
+    # no finit.conf directive for another path, only the finit.fstab= kernel
+    # cmdline), and interactive mount/swapon look entries up there (`mount
+    # /mnt/usb`, `mount -a`, `swapon -a`). The units name the store file
+    # directly (-T/--listed-in), so this is a symlink to the same file.
+    environment.etc.fstab.source = fstabFile;
 
     # only enable filesystem types that have a module declaring them
     boot.supportedFilesystems = lib.mapAttrs' (_: v: lib.nameValuePair v.fsType { enable = true; }) (

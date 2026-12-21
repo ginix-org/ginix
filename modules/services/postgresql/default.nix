@@ -16,6 +16,10 @@ let
         v: if lib.isString v || lib.isPath v then "'${v}'" else lib.generators.mkValueStringDefault { } v;
     } " = ";
   };
+
+  hbaFile = pkgs.writeText "pg_hba.conf" cfg.authentication;
+  identFile = pkgs.writeText "pg_ident.conf" cfg.identity;
+  configFile = format.generate "postgresql.conf" cfg.settings;
 in
 {
   imports = [ ./providers.services.nix ];
@@ -110,12 +114,12 @@ in
   config = lib.mkIf cfg.enable {
     services.postgresql.initdb.extraArgs = [ "--allow-group-access" ];
     services.postgresql.extraArgs = [
-      "--config-file=/etc/postgresql/${cfg.package.psqlSchema}/postgresql.conf"
+      "--config-file=${configFile}"
     ];
     services.postgresql.settings = {
       data_directory = lib.mkForce cfg.dataDir;
-      hba_file = "/etc/postgresql/${cfg.package.psqlSchema}/pg_hba.conf";
-      ident_file = "/etc/postgresql/${cfg.package.psqlSchema}/pg_ident.conf";
+      hba_file = "${hbaFile}";
+      ident_file = "${identFile}";
       log_destination = "syslog";
 
       # drop redundant timestamp and pid
@@ -131,11 +135,6 @@ in
     '';
 
     environment.systemPackages = [ cfg.package ];
-
-    environment.etc."postgresql/${cfg.package.psqlSchema}/pg_ident.conf".text = cfg.identity;
-    environment.etc."postgresql/${cfg.package.psqlSchema}/pg_hba.conf".text = cfg.authentication;
-    environment.etc."postgresql/${cfg.package.psqlSchema}/postgresql.conf".source =
-      format.generate "postgresql.conf" cfg.settings;
 
     users.users.${cfg.user} = {
       name = cfg.user;

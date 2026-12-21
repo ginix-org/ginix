@@ -1,4 +1,4 @@
-# Mounts the `fileSystems` not mounted before init, with `mount -a` on /etc/fstab. It skips
+# Mounts the `fileSystems` not mounted before init, with `mount -a` on the generated fstab. It skips
 # what is already mounted, so it is safe where the init mounts some itself.
 {
   config,
@@ -27,7 +27,7 @@ in
       description = "mount the remaining filesystems";
       # X-mount.mkdir: create missing mount points, as systemd's mount units do. On a tmpfs
       # root nothing else makes them, and `mount -a` would skip the entry with an error.
-      type.oneshot.command = "${lib.getExe' pkgs.util-linux "mount"} -a -o X-mount.mkdir";
+      type.oneshot.command = "${lib.getExe' pkgs.util-linux "mount"} -a -T ${config.system.build.fstabFile} -o X-mount.mkdir";
     };
   };
 }

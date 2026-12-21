@@ -16,6 +16,7 @@ let
 
   tests = {
     basic = ./basic.nix;
+    etc = ./etc.nix;
     rescue = ./rescue.nix;
     luks = ./luks.nix;
     lvm = ./lvm.nix;

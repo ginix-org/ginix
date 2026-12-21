@@ -124,7 +124,7 @@ in
       '';
     };
 
-    # for the unit, which cannot read it through `environment.etc`
+    # the daemon names it in its command; the farm symlink is for the client
     configFile = lib.mkOption {
       type = lib.types.raw;
       internal = true;
@@ -138,12 +138,14 @@ in
     services.vnstat.extraArgs = [
       "--nodaemon"
       "--config"
-      "/etc/vnstat.conf"
+      "${configFile}"
     ]
     ++ lib.optionals cfg.debug [ "--debug" ];
 
-    environment.systemPackages = [ cfg.package ];
+    # landed for the vnstat client, which reads /etc/vnstat.conf by default
     environment.etc."vnstat.conf".source = configFile;
+
+    environment.systemPackages = [ cfg.package ];
 
     users.users = lib.optionalAttrs (cfg.user == "vnstatd") {
       vnstatd = {
