@@ -107,7 +107,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.postgresql" [ "linux" "freebsd" ] {
     services.postgresql.initdb.extraArgs = [ "--allow-group-access" ];
     services.postgresql.extraArgs = [
       "--config-file=/etc/postgresql/${cfg.package.psqlSchema}/postgresql.conf"

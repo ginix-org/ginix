@@ -13,7 +13,7 @@ in
     type = lib.types.enum [ "gardendevd" ];
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.gardendevd" [ "linux" ] {
     providers.devices = {
       backend = "gardendevd";
       readsUdevRules = true;

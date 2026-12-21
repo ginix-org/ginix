@@ -82,7 +82,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.finit.enable {
+    (lib.mkIfKernel config "finit" [ "linux" ] {
       providers.services.backend = lib.mkDefault "finit";
     })
 

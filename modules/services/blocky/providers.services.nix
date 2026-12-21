@@ -9,7 +9,7 @@ let
   cfg = config.services.blocky;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.blocky" [ "linux" ] {
     providers.services.units.blocky = {
       inherit (cfg) user group;
 

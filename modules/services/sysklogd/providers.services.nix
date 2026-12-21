@@ -9,7 +9,7 @@ let
   cfg = config.services.sysklogd;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.sysklogd" [ "linux" ] {
     providers.services.units.syslogd = {
       description = "system logging daemon";
 

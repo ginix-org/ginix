@@ -73,7 +73,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.tlp" [ "linux" ] {
     environment.etc."tlp.conf".source = configFile;
 
     environment.systemPackages = [

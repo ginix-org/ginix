@@ -83,7 +83,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.sddm" [ "linux" ] {
     programs.xorg.enable = true;
 
     services.sddm.settings = {

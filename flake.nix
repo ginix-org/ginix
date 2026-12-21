@@ -17,6 +17,9 @@
       nixosModules = import ./modules;
       overlays.without-systemd = import ./overlays/without-systemd.nix;
 
+      # for evaluating the modules without `finixSystem`
+      lib.extend = import ./modules/lib/extend.nix;
+
       lib.finixSystem =
         {
           lib ? null,
@@ -25,7 +28,7 @@
           ...
         }:
         let
-          config = lib.evalModules {
+          config = (self.lib.extend lib).evalModules {
             class = "nixos";
             specialArgs = lib.recursiveUpdate { modules = self.nixosModules; } specialArgs;
             modules = [ self.nixosModules.default ] ++ modules;

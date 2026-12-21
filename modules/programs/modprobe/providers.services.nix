@@ -9,7 +9,7 @@ let
   cfg = config.programs.modprobe;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.modprobe" [ "linux" ] {
     providers.services.units.modprobe = {
       description = "load the configured kernel modules";
 

@@ -8,7 +8,7 @@ let
   cfg = config.services.forgejo-runner;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.forgejo-runner" [ "linux" "freebsd" ] {
     providers.services.units.forgejo-runner = {
       inherit (cfg) user group;
 

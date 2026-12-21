@@ -253,7 +253,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.pipewire" [ "linux" ] {
     environment.systemPackages = [
       cfg.package
     ]

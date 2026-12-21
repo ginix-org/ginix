@@ -97,7 +97,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.keventd" [ "linux" ] {
     services.keventd.extraArgs = [
       "-c"
       (if cfg.debug then "-d" else "-n")

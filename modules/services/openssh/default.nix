@@ -197,7 +197,9 @@ in
           };
 
           UsePAM = lib.mkEnableOption "PAM authentication" // {
-            default = true;
+            # its PAM stack is written for Linux-PAM
+            default = pkgs.stdenv.hostPlatform.isLinux;
+            defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
           };
 
           PasswordAuthentication = lib.mkOption {
@@ -317,7 +319,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.openssh" [ "linux" "freebsd" ] {
     services.openssh.sftp.executable = lib.mkDefault "${cfg.package}/libexec/sftp-server";
     services.openssh.settings = {
       HostKey = [ cfg.hostKeyPath ];

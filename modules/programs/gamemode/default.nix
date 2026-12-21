@@ -56,7 +56,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.gamemode" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
     environment.etc."gamemode.ini".source = format.generate "gamemode.ini" cfg.settings;
     environment.etc."security/limits.d/10-gamemode.conf".source =

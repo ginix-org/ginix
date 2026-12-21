@@ -8,7 +8,7 @@ let
   cfg = config.services.vector;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.vector" [ "linux" ] {
     providers.services.units.vector = {
       inherit (cfg) user group;
 

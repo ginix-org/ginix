@@ -98,7 +98,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.mariadb" [ "linux" ] {
     services.mariadb.settings.mysqld = {
       datadir = cfg.dataDir;
       port = lib.mkDefault 3306;

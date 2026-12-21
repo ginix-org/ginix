@@ -9,7 +9,7 @@ let
   cfg = config.services.seatd;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.seatd" [ "linux" "freebsd" ] {
     providers.services.units.seatd = {
       description = "seat management daemon";
 

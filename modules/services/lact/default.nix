@@ -50,7 +50,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.lact" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
 
     # unset when empty, so the daemon owns the file and the GUI can write it

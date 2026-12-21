@@ -138,15 +138,18 @@ in
       ln -sfn /run /var/run
     '';
 
-    system.activation.path = map lib.getBin [
-      config.programs.coreutils.package
-      pkgs.gnugrep
-      pkgs.findutils
-      pkgs.getent
-      pkgs.shadow
-      pkgs.nettools # needed for hostname
-      pkgs.util-linux # needed for mount and mountpoint
-    ];
+    # what this kernel has of these
+    system.activation.path = map lib.getBin (
+      lib.filter (lib.meta.availableOn pkgs.stdenv.hostPlatform) [
+        config.programs.coreutils.package
+        pkgs.gnugrep
+        pkgs.findutils
+        pkgs.getent
+        pkgs.shadow
+        pkgs.nettools # needed for hostname
+        pkgs.util-linux # needed for mount and mountpoint
+      ]
+    );
 
     system.topLevel = checkAssertWarn (
       pkgs.stdenvNoCC.mkDerivation {

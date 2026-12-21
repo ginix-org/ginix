@@ -17,7 +17,7 @@ let
   );
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.ntpdate" [ "linux" ] {
     providers.services.units.ntpdate = {
       description = "set the system clock from ntp";
 

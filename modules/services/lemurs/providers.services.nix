@@ -10,7 +10,7 @@ let
   device = "tty${toString cfg.settings.tty}";
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.lemurs" [ "linux" ] {
     # replaces services.getty's default unit on this terminal
     providers.services.units."tty-${device}" = {
       description = "lemurs terminal user interface display/login manager";

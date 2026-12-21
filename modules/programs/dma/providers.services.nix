@@ -9,7 +9,7 @@ let
   cfg = config.programs.dma;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.dma" [ "linux" ] {
     providers.scheduler.tasks.dma = {
       interval = "hourly";
       command = "${config.security.wrapperDir}/dma -q";

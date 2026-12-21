@@ -293,7 +293,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.runit.enable {
+    (lib.mkIfKernel config "runit" [ "linux" ] {
       providers.services.backend = lib.mkDefault "runit";
     })
 

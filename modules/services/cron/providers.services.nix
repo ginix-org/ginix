@@ -9,7 +9,7 @@ let
   cfg = config.services.cron;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.cron" [ "linux" ] {
     providers.services.units.cron = {
       description = "cron daemon";
       requires = [ "tmpfiles-setup" ] ++ config.providers.services.lib.present [ "syslogd" ];

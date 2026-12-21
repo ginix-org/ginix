@@ -254,7 +254,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf cfg.enable {
+    (lib.mkIfKernel config "programs.ssh" [ "linux" "freebsd" ] {
       assertions = lib.mapAttrsToList (name: host: {
         assertion = (host.publicKey == null) != (host.publicKeyFile == null);
         message = ''

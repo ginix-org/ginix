@@ -121,7 +121,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.fcron" [ "linux" ] {
     services.fcron.extraArgs = lib.optionals cfg.debug [ "--debug" ];
 
     services.fcron.settings = {

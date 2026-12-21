@@ -39,7 +39,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.nxinit.enable {
+    (lib.mkIfKernel config "nxinit" [ "linux" ] {
       providers.init.backend = lib.mkDefault "nxinit";
       # below mkDefault, so another service manager's `enable` wins
       providers.services.backend = lib.mkOverride 1100 "finix-rc";

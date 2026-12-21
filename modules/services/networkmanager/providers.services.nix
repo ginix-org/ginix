@@ -9,7 +9,7 @@ let
   cfg = config.services.networkmanager;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.networkmanager" [ "linux" ] {
     providers.services.units.network-manager = {
       description = "network manager service";
 

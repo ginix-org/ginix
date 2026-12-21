@@ -12,7 +12,7 @@ let
   finit = pkgs.finit.override { udevSupport = true; };
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.keventd" [ "linux" ] {
     providers.services.units.keventd = {
       description = "device event daemon (keventd)";
 

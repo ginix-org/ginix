@@ -9,7 +9,7 @@ let
   cfg = config.services.zram-swap;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.zram-swap" [ "linux" ] {
     providers.services.units.zram-swap = {
       description = "zram swap (${toString cfg.memoryPercent}% RAM, ${cfg.algorithm})";
 

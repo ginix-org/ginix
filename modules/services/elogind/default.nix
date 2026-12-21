@@ -85,7 +85,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.elogind" [ "linux" ] {
     services.dbus.enable = true;
     services.dbus.packages = [ cfg.package ];
     providers.devices.rules.packages = [ cfg.package ];

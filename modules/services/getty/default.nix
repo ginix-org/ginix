@@ -100,7 +100,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.getty" [ "linux" ] {
     environment.etc.issue = lib.mkDefault {
       text = ''
 

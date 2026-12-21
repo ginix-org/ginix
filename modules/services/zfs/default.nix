@@ -122,6 +122,8 @@ in
   };
 
   config = lib.mkMerge [
+    { system.supportedKernels."services.zfs" = [ "linux" ]; }
+
     (lib.mkIf cfg.autoSnapshot.enable {
       providers.scheduler.tasks = {
         zfs-snapshot-frequent = {

@@ -34,7 +34,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.sinit.enable {
+    (lib.mkIfKernel config "sinit" [ "linux" ] {
       providers.init.backend = lib.mkDefault "sinit";
       # below mkDefault, so another service manager's `enable` wins
       providers.services.backend = lib.mkOverride 1100 "finix-rc";

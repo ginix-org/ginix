@@ -9,7 +9,7 @@ let
   cfg = config.services.earlyoom;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.earlyoom" [ "linux" ] {
     providers.services.units.earlyoom = {
       description = "early oom daemon";
       requires = [ "tmpfiles-setup" ] ++ config.providers.services.lib.present [ "syslogd" ];

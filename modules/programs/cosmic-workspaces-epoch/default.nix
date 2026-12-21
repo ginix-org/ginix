@@ -37,7 +37,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.cosmic-workspaces-epoch" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
   };
 }

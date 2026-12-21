@@ -30,7 +30,7 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.dbus.override { enableSystemd = true; };
+      default = pkgs.dbus.override { enableSystemd = pkgs.stdenv.hostPlatform.isLinux; };
       defaultText = lib.literalExpression "pkgs.dbus.override { enableSystemd = true; }";
       apply =
         package:
@@ -71,7 +71,7 @@ in
     };
   };
 
-  config = mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.dbus" [ "linux" ] {
     environment.etc."dbus-1".source = configDir;
 
     environment.pathsToLink = [

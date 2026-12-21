@@ -9,7 +9,7 @@ let
   cfg = config.programs.regreet;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.regreet" [ "linux" ] {
     # regreet reads the user list from accounts-daemon over the bus
     providers.services.units.greetd.requires = [ "accounts-daemon" ];
 

@@ -9,7 +9,7 @@ let
   cfg = config.services.fprintd;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.fprintd" [ "linux" ] {
     providers.services.units.fprintd = {
       description = "fingerprint authentication daemon";
 

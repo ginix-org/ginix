@@ -85,7 +85,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.sshguard" [ "linux" ] {
     services.nftables.enable = lib.mkIf (cfg.settings.BACKEND == "nft-sets") true;
 
     environment.etc."sshguard.conf".source = format.generate "sshguard.conf" (

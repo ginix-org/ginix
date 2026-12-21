@@ -9,7 +9,7 @@ let
   cfg = config.services.nix-daemon;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.nix-daemon" [ "linux" "freebsd" ] {
     providers.services.units.nix-daemon = {
       description = "nix daemon";
 

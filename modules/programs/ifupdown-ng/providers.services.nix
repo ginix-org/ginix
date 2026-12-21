@@ -9,7 +9,7 @@ let
   cfg = config.programs.ifupdown-ng;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.ifupdown-ng" [ "linux" ] {
     providers.services.units.ifupdown-ng = {
       description = "bring up network interfaces";
 

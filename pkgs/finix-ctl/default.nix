@@ -18,7 +18,7 @@ rustPlatform.buildRustPackage {
   meta = {
     description = "inspect and control units across the system and user trees";
     license = lib.licenses.mit;
-    platforms = lib.platforms.linux;
+    platforms = lib.platforms.linux ++ lib.platforms.freebsd;
     mainProgram = "initctl";
   };
 }

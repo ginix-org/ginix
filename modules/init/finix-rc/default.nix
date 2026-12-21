@@ -31,7 +31,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.finix-rc.enable {
+    (lib.mkIfKernel config "finix-rc" [ "linux" ] {
       providers.services.backend = lib.mkDefault "finix-rc";
     })
 

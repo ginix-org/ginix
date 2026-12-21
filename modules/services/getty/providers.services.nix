@@ -24,7 +24,7 @@ let
   autologinDevice = if cfg.autologinUser != null then lib.head cfg.ttys else null;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.getty" [ "linux" ] {
     providers.services.units = lib.genAttrs (map (device: "tty-${device}") cfg.ttys) (
       unit:
       let

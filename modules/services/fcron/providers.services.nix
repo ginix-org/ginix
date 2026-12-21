@@ -11,7 +11,7 @@ let
 
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.fcron" [ "linux" ] {
     providers.services.units.fcrontab = {
       description = "reload fcrontab";
 

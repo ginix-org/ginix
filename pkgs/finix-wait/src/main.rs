@@ -3,6 +3,7 @@
 //! Polls on a short backoff: a stat costs microseconds, and unlike inotify there is no window
 //! between arming a watch and checking.
 
+use std::io::{Error, ErrorKind};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::process::ExitCode;
@@ -40,17 +41,24 @@ fn wait_socket(path: &Path) {
     }
 }
 
-/// The pid in the file must be alive in /proc; a stale file outlives its process.
+unsafe extern "C" {
+    fn kill(pid: i32, signal: i32) -> i32;
+}
+
+/// The pid in the file must be alive; a stale file outlives its process.
 fn pid_is_live(path: &Path) -> bool {
     let Ok(contents) = std::fs::read_to_string(path) else {
         return false;
     };
 
-    let Ok(pid) = contents.trim().parse::<u32>() else {
+    let Ok(pid) = contents.trim().parse::<i32>() else {
         return false;
     };
 
-    pid != 0 && Path::new(&format!("/proc/{pid}")).is_dir()
+    // signal 0 only checks; EPERM means it is alive and someone else's
+    pid > 0
+        && (unsafe { kill(pid, 0) } == 0
+            || Error::last_os_error().kind() == ErrorKind::PermissionDenied)
 }
 
 fn wait_pidfile(path: &Path) {

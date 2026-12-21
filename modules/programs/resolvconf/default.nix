@@ -78,7 +78,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.resolvconf" [ "linux" "freebsd" ] {
     programs.resolvconf.settings = {
       interface_order = [
         "lo"

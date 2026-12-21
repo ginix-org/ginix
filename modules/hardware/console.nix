@@ -56,7 +56,8 @@ in
       enable = lib.mkOption {
         description = "Whether to configure the console at boot.";
         type = lib.types.bool;
-        default = true;
+        default = pkgs.stdenv.hostPlatform.isLinux;
+        defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
       };
 
       setvesablank = lib.mkOption {

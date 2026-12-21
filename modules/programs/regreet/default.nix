@@ -114,7 +114,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.regreet" [ "linux" ] {
     services.accounts-daemon.enable = true;
     services.greetd.enable = true;
     services.greetd.settings = {

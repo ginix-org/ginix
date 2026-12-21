@@ -145,7 +145,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.sonarr" [ "linux" ] {
     users.users = lib.optionalAttrs (cfg.user == "sonarr") {
       sonarr = {
         inherit (cfg) group;

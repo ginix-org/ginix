@@ -9,7 +9,7 @@ let
   cfg = config.services.keyd;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.keyd" [ "linux" ] {
     providers.services.units.keyd = {
       description = "keyd, a key remapping daemon";
 

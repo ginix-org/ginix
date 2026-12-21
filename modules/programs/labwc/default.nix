@@ -72,7 +72,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.labwc" [ "linux" ] {
     environment.systemPackages = [
       cfg.package
 

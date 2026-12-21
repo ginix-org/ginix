@@ -71,7 +71,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.sessiond-uaccess" [ "linux" ] {
     # it needs sessiond's sessions over the bus
     services.sessiond.enable = true;
 

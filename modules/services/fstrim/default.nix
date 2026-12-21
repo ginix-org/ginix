@@ -39,7 +39,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.fstrim" [ "linux" ] {
     providers.scheduler.tasks = # lib.mkIf (config.boot.isContainer != true)
       {
         fstrim = {

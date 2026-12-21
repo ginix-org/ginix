@@ -8,7 +8,7 @@ let
   cfg = config.services.ratbagd;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.ratbagd" [ "linux" ] {
     providers.services.units.ratbagd = {
       description = "ratbagd";
 

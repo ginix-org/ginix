@@ -9,7 +9,7 @@ let
   cfg = config.services.lact;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.lact" [ "linux" ] {
     providers.services.units.lactd = {
       description = "LACT GPU control daemon";
 

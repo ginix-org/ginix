@@ -87,7 +87,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.plymouth" [ "linux" ] {
     boot.kernelParams = [
       "splash"
     ]

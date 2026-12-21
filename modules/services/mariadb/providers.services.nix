@@ -11,7 +11,7 @@ let
 
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.mariadb" [ "linux" ] {
     providers.services.units.mariadb-init = {
       inherit (cfg) user group;
 

@@ -9,7 +9,7 @@ let
   cfg = config.services.nvidia-powerd;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.nvidia-powerd" [ "linux" ] {
     providers.services.units.nvidia-powerd = {
       description = "NVIDIA Dynamic Boost";
       requires = [ "tmpfiles-setup" ] ++ config.providers.services.lib.present [ "syslogd" ];

@@ -15,7 +15,7 @@ let
   # evaluate a finix VM configuration
   mkVm =
     nodes: name: nodeConfig:
-    lib.evalModules {
+    (import ../../modules/lib/extend.nix lib).evalModules {
       specialArgs = {
         inherit nodes;
         modules = import ../../modules;

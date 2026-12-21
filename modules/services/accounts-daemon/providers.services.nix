@@ -9,7 +9,7 @@ let
   cfg = config.services.accounts-daemon;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.accounts-daemon" [ "linux" ] {
     providers.services.units.accounts-daemon = {
       description = "accounts service";
 

@@ -9,7 +9,7 @@ let
   cfg = config.services.nftables;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.nftables" [ "linux" ] {
     providers.services.units.nftables = {
       description = "load the firewall ruleset";
 

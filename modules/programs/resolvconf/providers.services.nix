@@ -9,7 +9,7 @@ let
   cfg = config.programs.resolvconf;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.resolvconf" [ "linux" "freebsd" ] {
     providers.services.units.resolvconf = {
       description = "update resolv.conf from the interface records";
 

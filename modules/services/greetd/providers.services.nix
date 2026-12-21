@@ -9,7 +9,7 @@ let
   cfg = config.services.greetd;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.greetd" [ "linux" ] {
     providers.services.units.greetd = {
       description = "greeter daemon";
       # Not restarted on switch: that would end every session, including the one running the

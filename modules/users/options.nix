@@ -156,7 +156,8 @@ in
 
               shell = lib.mkOption {
                 type = with lib.types; nullOr (either shellPackage (passwdEntry path));
-                default = pkgs.shadow;
+                # shadow has `nologin`, and is Linux only
+                default = if pkgs.stdenv.hostPlatform.isLinux then pkgs.shadow else "${pkgs.coreutils}/bin/false";
                 defaultText = lib.literalExpression "pkgs.shadow";
                 example = lib.literalExpression "pkgs.bashInteractive";
                 description = ''

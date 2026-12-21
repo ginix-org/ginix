@@ -76,7 +76,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.nvidia-persistenced" [ "linux" ] {
     assertions = [
       {
         assertion = config.hardware.nvidia.enable or false;

@@ -147,7 +147,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.keyd" [ "linux" ] {
     hardware.uinput.enable = true;
 
     environment.etc = configTree;

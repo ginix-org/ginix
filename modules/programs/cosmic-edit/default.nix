@@ -36,7 +36,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.cosmic-edit" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
   };
 }

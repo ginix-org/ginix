@@ -112,7 +112,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.anacron" [ "linux" ] {
     services.cron.enable = true;
     services.cron.systab = [
       "0 0 * * * root ${cfg.package}/bin/anacron ${lib.escapeShellArgs cfg.extraArgs}"

@@ -21,7 +21,7 @@ in
     );
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.polkit" [ "linux" ] {
     providers.services.units.polkit = {
       description = "policykit authorization manager";
 

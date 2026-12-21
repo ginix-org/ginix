@@ -9,7 +9,7 @@ let
   cfg = config.services.elogind;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.elogind" [ "linux" ] {
     providers.services.units.elogind = {
       description = "login manager";
 

@@ -47,7 +47,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.atd" [ "linux" ] {
     environment.etc."at/at.allow" = lib.mkIf (cfg.allow != null) {
       text = lib.concatStringsSep "\n" cfg.allow;
     };

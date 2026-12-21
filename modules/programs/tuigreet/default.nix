@@ -50,7 +50,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.tuigreet" [ "linux" ] {
     programs.tuigreet.extraArgs =
       lib.optionals cfg.debug [ "--debug" ]
       ++ lib.optionals config.services.elogind.enable [

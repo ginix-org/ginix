@@ -26,7 +26,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.nvidia-settings" [ "linux" ] {
     assertions = [
       {
         assertion = config.hardware.nvidia.enable or false;

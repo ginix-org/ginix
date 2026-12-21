@@ -41,7 +41,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.seatd" [ "linux" "freebsd" ] {
     users.groups = lib.optionalAttrs (cfg.group == "seat") {
       seat = { };
     };

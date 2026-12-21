@@ -268,6 +268,35 @@ let
     virtualbox = "its package needs the i686 package set";
   };
 
+  # modules with an `enable` that do not say which kernels they support. Old names for another
+  # module are left out: the module they stand for is marked.
+  aliases = [
+    "mangowc"
+    "openresolv"
+  ];
+
+  unmarked =
+    let
+      node = testLib.evalNode "machine" (nodeFor "services" "getty" "finit");
+      marked = node.config.system.supportedKernels;
+    in
+    lib.concatMap
+      (
+        kind:
+        map (name: "${kind}.${name}") (
+          lib.filter (
+            name:
+            !(lib.elem name aliases)
+            && hasEnableAt node.options kind name
+            && !(marked ? "${kind}.${enableOf name}")
+          ) (modulesIn kind)
+        )
+      )
+      [
+        "services"
+        "programs"
+      ];
+
   checksFor =
     kind:
     lib.listToAttrs (
@@ -282,4 +311,17 @@ in
 {
   services = lib.recurseIntoAttrs (checksFor "services");
   programs = lib.recurseIntoAttrs (checksFor "programs");
+
+  # the modules that list freebsd, evaluated for it
+  freebsd = import ./freebsd.nix { inherit lib pkgs; };
+
+  supportedKernels = pkgs.runCommand "check-supported-kernels" { } (
+    if unmarked == [ ] then
+      "touch $out"
+    else
+      ''
+        echo ${lib.escapeShellArg "these do not use lib.mkIfKernel: ${lib.concatStringsSep ", " unmarked}"} >&2
+        exit 1
+      ''
+  );
 }

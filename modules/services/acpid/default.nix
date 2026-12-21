@@ -45,7 +45,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.acpid" [ "linux" ] {
     environment.etc =
       let
         etcTree = lib.mapAttrs' (

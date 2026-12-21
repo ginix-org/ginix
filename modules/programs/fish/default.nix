@@ -27,7 +27,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.fish" [ "linux" "freebsd" ] {
     environment = {
       pathsToLink = [ "/share/fish" ];
       systemPackages = [ cfg.package ];

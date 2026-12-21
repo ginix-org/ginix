@@ -50,7 +50,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.wireshark" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
 
     users.groups.wireshark = { };

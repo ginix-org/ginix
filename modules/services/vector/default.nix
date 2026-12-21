@@ -92,7 +92,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.vector" [ "linux" ] {
     services.vector.settings.data_dir = cfg.dataDir;
 
     environment.etc."vector/vector.toml".source = configFile;

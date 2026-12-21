@@ -191,7 +191,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.nix-daemon" [ "linux" "freebsd" ] {
     assertions =
       let
         unnamed = m: m.system == null && m.systems == [ ];

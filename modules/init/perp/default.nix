@@ -162,7 +162,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.perp.enable {
+    (lib.mkIfKernel config "perp" [ "linux" ] {
       providers.services.backend = lib.mkDefault "perp";
     })
 

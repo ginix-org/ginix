@@ -188,7 +188,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.lxqt" [ "linux" ] {
     assertions = [
       {
         assertion = cfg.xsession.enable -> config.programs.xorg.enable or false;

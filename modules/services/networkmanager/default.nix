@@ -82,7 +82,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.networkmanager" [ "linux" ] {
     services.networkmanager.settings.main = lib.optionalAttrs config.programs.resolvconf.enable {
       # only with resolvconf: nixpkgs' `auto` picks it even when it is not set up
       rc-manager = lib.mkDefault "resolvconf";

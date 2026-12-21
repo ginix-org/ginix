@@ -10,7 +10,7 @@ let
   format = pkgs.formats.toml { };
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.sessiond-hooks" [ "linux" ] {
     # one unit per hook, each its own sessiond-hooks process
     providers.services.units = lib.mapAttrs' (
       name: hook:

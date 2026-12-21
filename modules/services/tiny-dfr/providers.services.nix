@@ -7,7 +7,7 @@ let
   cfg = config.services.tiny-dfr;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.tiny-dfr" [ "linux" ] {
     providers.services.units.tiny-dfr = {
       description = "Apple Touch Bar daemon";
 

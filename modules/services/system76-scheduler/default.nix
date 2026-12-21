@@ -44,7 +44,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.system76-scheduler" [ "linux" ] {
     environment.etc."system76-scheduler/config.kdl".source = cfg.configFile;
     environment.systemPackages = [ cfg.package ];
 

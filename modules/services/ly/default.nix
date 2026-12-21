@@ -68,7 +68,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.ly" [ "linux" ] {
     services.ly.settings = {
       service_name = "ly";
       waylandsessions = "/run/current-system/sw/share/wayland-sessions";

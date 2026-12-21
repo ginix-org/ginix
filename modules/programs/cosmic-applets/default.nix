@@ -39,7 +39,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.cosmic-applets" [ "linux" ] {
     environment.systemPackages = [
       cfg.package
     ];

@@ -9,7 +9,7 @@ let
   cfg = config.services.rsyslog;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.rsyslog" [ "linux" ] {
     providers.services.units.syslogd = {
       description = "system logging daemon";
 

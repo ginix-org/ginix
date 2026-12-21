@@ -16,7 +16,7 @@ in
     '';
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.gnome-keyring" [ "linux" ] {
     environment.systemPackages = [ pkgs.gnome-keyring ];
 
     services.dbus.packages = [

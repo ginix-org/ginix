@@ -9,7 +9,7 @@ let
   cfg = config.services.fwupd;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.fwupd" [ "linux" ] {
     providers.services.units.fwupd = {
       description = "firmware update daemon";
 

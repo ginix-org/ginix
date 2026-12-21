@@ -193,7 +193,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.nftables" [ "linux" ] {
     services.nftables.trustedInterfaces = [ "lo" ];
 
     environment.systemPackages = [ cfg.package ];

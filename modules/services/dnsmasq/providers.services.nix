@@ -13,7 +13,7 @@ let
   );
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.dnsmasq" [ "linux" ] {
     providers.services.units.dnsmasq = {
       description = "dnsmasq dns and dhcp server";
 

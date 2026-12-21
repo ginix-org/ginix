@@ -9,7 +9,7 @@ let
   cfg = config.services.uptime-kuma;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.uptime-kuma" [ "linux" "freebsd" ] {
     providers.services.units.uptime-kuma = {
       inherit (cfg) user group;
 

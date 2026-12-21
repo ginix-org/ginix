@@ -78,7 +78,7 @@ in
       ];
     }
 
-    (lib.mkIf cfg.enable {
+    (lib.mkIfKernel config "services.sissylog" [ "linux" "freebsd" ] {
       providers.logging.units.backend = lib.mkDefault "sissylog";
     })
   ];

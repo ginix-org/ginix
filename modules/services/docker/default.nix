@@ -204,7 +204,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.docker" [ "linux" ] {
     services.docker.settings = {
       inherit (cfg) group;
     };

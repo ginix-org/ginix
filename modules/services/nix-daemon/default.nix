@@ -290,7 +290,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.nix-daemon" [ "linux" "freebsd" ] {
     security.pam.environment.NIX_REMOTE.default = "daemon";
 
     environment.etc."nix/nix.conf".source = configFile;
@@ -323,8 +323,8 @@ in
         "nixos-test"
         "benchmark"
         "big-parallel"
-        "kvm"
-      ];
+      ]
+      ++ lib.optional pkgs.stdenv.hostPlatform.isLinux "kvm";
     };
 
   };

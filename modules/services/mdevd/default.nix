@@ -266,7 +266,7 @@ in
     };
   };
 
-  config = mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.mdevd" [ "linux" ] {
     # an unknown user or group in mdev.conf stops mdevd handling any device
     assertions = lib.concatLists (
       lib.mapAttrsToList (name: n: [

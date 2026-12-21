@@ -111,7 +111,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.xorg" [ "linux" ] {
     programs.xinit.enable = true;
     programs.xorg.modules = [
       cfg.package.out

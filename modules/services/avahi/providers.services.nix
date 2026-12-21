@@ -9,7 +9,7 @@ let
   cfg = config.services.avahi;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.avahi" [ "linux" ] {
     providers.services.units.avahi-daemon = {
       description = "avahi daemon service";
 

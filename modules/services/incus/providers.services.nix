@@ -9,7 +9,7 @@ let
   cfg = config.services.incus;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.incus" [ "linux" ] {
     providers.services.units.incusd = {
       description = "incus container hypervisor";
 

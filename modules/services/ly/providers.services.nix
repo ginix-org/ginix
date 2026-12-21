@@ -10,7 +10,7 @@ let
   device = "tty${toString cfg.tty}";
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.ly" [ "linux" ] {
     # replaces services.getty's default unit on this terminal
     providers.services.units."tty-${device}" = {
       description = "ly terminal display/login manager";

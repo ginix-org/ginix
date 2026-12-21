@@ -9,7 +9,7 @@ let
   cfg = config.services.udisks2;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.udisks2" [ "linux" ] {
     providers.services.units.udisks2 = {
       description = "disk manager";
 

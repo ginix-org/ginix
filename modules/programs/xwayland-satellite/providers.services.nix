@@ -9,7 +9,7 @@ let
   cfg = config.programs.xwayland-satellite;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.xwayland-satellite" [ "linux" ] {
     providers.services.tmpfiles.rules =
       lib.concatMap
         (path: [

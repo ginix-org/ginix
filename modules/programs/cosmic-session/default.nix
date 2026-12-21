@@ -40,7 +40,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.cosmic-session" [ "linux" ] {
     environment.systemPackages = [
       cfg.package
       # Necessary dependencies, `cosmic-session` crashes without them

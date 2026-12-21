@@ -211,7 +211,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.udev" [ "linux" ] {
     # the initrd's udevd uses `--ready-notify=%n`, added in 3.2.15
     assertions = [
       {

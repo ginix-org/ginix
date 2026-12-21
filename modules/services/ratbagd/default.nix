@@ -50,7 +50,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.ratbagd" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
     providers.devices.rules.packages = [ cfg.package ];
 

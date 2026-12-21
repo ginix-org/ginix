@@ -36,7 +36,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.nano" [ "linux" "freebsd" ] {
     environment.systemPackages = [ cfg.package ];
 
     security.pam.environment = lib.optionalAttrs cfg.defaultEditor {

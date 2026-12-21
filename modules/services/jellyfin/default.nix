@@ -71,7 +71,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.jellyfin" [ "linux" ] {
     users.groups = lib.optionalAttrs (cfg.group == "jellyfin") {
       jellyfin = { };
     };

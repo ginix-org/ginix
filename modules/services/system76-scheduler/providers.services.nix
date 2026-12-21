@@ -9,7 +9,7 @@ let
   cfg = config.services.system76-scheduler;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.system76-scheduler" [ "linux" ] {
     providers.services.units.system76-scheduler = {
       description = "system76 scheduler";
 

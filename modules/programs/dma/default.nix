@@ -49,7 +49,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.dma" [ "linux" ] {
     environment.etc."dma/dma.conf".source = format.generate "dma.conf" cfg.settings;
 
     environment.systemPackages = [

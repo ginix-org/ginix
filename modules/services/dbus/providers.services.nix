@@ -9,7 +9,7 @@ let
   cfg = config.services.dbus;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.dbus" [ "linux" ] {
     # users.groups.messagebus.gid = config.ids.gids.messagebus;
     users.groups = {
       messagebus = { };

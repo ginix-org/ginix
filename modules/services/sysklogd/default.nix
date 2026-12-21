@@ -42,7 +42,7 @@ in
     type = lib.types.enum [ "sysklogd" ];
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.sysklogd" [ "linux" ] {
     providers.logging.syslog.backend = "sysklogd";
 
     environment.etc."syslog.d/nixos.conf".text = cfg.extraConfig;

@@ -137,7 +137,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.php-fpm" [ "linux" ] {
     services.php-fpm.settings = {
       error_log = "syslog";
       daemonize = false;

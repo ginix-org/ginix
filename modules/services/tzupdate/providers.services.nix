@@ -9,7 +9,7 @@ let
   cfg = config.services.tzupdate;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.tzupdate" [ "linux" ] {
     providers.services.units.tzupdate = {
       description = "timezone update service";
 

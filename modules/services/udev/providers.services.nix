@@ -8,7 +8,7 @@ let
   cfg = config.services.udev;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.udev" [ "linux" ] {
     providers.services.units.udevd = {
       description = "device event daemon (${cfg.package.pname})";
 

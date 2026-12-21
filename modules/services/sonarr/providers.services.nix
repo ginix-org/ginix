@@ -23,7 +23,7 @@ let
 
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.sonarr" [ "linux" ] {
     providers.services.units.sonarr = {
       inherit (cfg) user group;
 

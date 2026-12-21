@@ -8,7 +8,7 @@ let
   cfg = config.services.sessiond-power;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.sessiond-power" [ "linux" ] {
     providers.services.units.sessiond-power = {
       description = "Power action handler for sessiond";
 

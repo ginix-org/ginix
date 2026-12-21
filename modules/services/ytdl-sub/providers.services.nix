@@ -9,7 +9,7 @@ let
   cfg = config.services.ytdl-sub;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.ytdl-sub" [ "linux" "freebsd" ] {
 
     providers.scheduler.tasks = {
       ytdl-sub = {

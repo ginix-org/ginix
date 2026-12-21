@@ -73,7 +73,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.chrony" [ "linux" "freebsd" ] {
     services.chrony.extraArgs = [
       "-n"
       "-u"

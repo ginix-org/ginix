@@ -42,7 +42,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.virtualbox" [ "linux" ] {
     boot.kernelModules = [
       "vboxdrv"
       "vboxnetadp"

@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::Path;
 
+#[cfg(target_os = "linux")]
 use nix::mount::{mount, MsFlags};
 
 /// The program's name for messages, set by each binary as it starts.
@@ -26,6 +27,7 @@ macro_rules! say {
 }
 
 /// Mount `target` unless something is already mounted there.
+#[cfg(target_os = "linux")]
 pub fn ensure_mount(source: &str, target: &str, fstype: &str, flags: MsFlags, data: &str) {
     if is_mounted(target) {
         return;
@@ -61,6 +63,7 @@ pub fn is_mounted(target: &str) -> bool {
 }
 
 /// `init=` from the kernel command line, if given.
+#[cfg(target_os = "linux")]
 pub fn cmdline_init() -> Option<String> {
     let cmdline = fs::read_to_string("/proc/cmdline").ok()?;
     cmdline

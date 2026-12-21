@@ -9,7 +9,7 @@ let
   cfg = config.programs.tuigreet;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.tuigreet" [ "linux" ] {
     providers.services.tmpfiles.rules = [
       {
         path = "/var/cache/tuigreet";

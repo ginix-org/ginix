@@ -1,10 +1,13 @@
 {
   lib,
+  stdenv,
+  rustPlatform,
   pkgsStatic,
 }:
 # The `waitFor` readiness kinds, as one binary; see src/main.rs. Static, like finix-init: it
 # runs in early units.
-pkgsStatic.rustPlatform.buildRustPackage {
+# Dynamic on FreeBSD, for which nixpkgs cannot build static.
+(if stdenv.hostPlatform.isLinux then pkgsStatic.rustPlatform else rustPlatform).buildRustPackage {
   pname = "finix-wait";
   version = "0.1.0";
 
@@ -20,7 +23,7 @@ pkgsStatic.rustPlatform.buildRustPackage {
   meta = {
     description = "block until a path, socket or pidfile says its unit is live";
     license = lib.licenses.mit;
-    platforms = lib.platforms.linux;
+    platforms = lib.platforms.linux ++ lib.platforms.freebsd;
     mainProgram = "finix-wait";
   };
 }

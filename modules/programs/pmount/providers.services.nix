@@ -9,7 +9,7 @@ let
   cfg = config.programs.pmount;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.pmount" [ "linux" ] {
     providers.services.tmpfiles.rules = [
       {
         type = "directory";

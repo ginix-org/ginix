@@ -38,7 +38,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.flatpak" [ "linux" ] {
     environment.systemPackages = [
       cfg.package
       pkgs.fuse3

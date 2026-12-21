@@ -29,7 +29,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.xwayland-satellite" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
 
     # Run once at boot by `tmpfiles-setup`: remove leftover sockets, then create the directory.

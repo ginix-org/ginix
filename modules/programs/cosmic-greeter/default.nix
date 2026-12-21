@@ -49,7 +49,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.cosmic-greeter" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
 
     programs.cosmic-comp.enable = true;

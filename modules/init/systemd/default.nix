@@ -642,7 +642,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf scfg.enable {
+    (lib.mkIfKernel config "systemd" [ "linux" ] {
       providers.services.backend = lib.mkDefault "systemd";
     })
 

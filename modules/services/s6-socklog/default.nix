@@ -7,6 +7,11 @@
 }:
 let
   cfg = config.services.s6-socklog;
+
+  inherit (pkgs.stdenv.hostPlatform) isFreeBSD;
+
+  # where the C library sends syslog messages
+  socket = if isFreeBSD then "/var/run/log" else "/dev/log";
 in
 {
   options.services.s6-socklog = {
@@ -35,7 +40,7 @@ in
     type = lib.types.enum [ "s6-socklog" ];
   };
 
-  config = lib.mkIf cfg.enable (
+  config = lib.mkIfKernel config "services.s6-socklog" [ "linux" "freebsd" ] (
     # sysklogd provides `syslogd` too. Off where its module is imported, as rsyslog does, and no
     # error where it is not.
     lib.optionalAttrs (options.services ? sysklogd) { services.sysklogd.enable = false; }
@@ -46,11 +51,13 @@ in
         description = "system logging daemon";
 
         type.service = {
-          # binds /dev/log as root, then drops to the log account
-          command = "${lib.getExe' cfg.package "s6-envuidgid"} log ${lib.getExe' cfg.package "s6-socklog"} -U";
+          # binds the socket as root, then drops to the log account
+          command =
+            "${lib.getExe' cfg.package "s6-envuidgid"} log ${lib.getExe' cfg.package "s6-socklog"} -U"
+            + lib.optionalString isFreeBSD " -x ${socket}";
 
-          # ready once it listens on /dev/log. A datagram socket, so the path, not a connect.
-          readiness.waitFor.path.path = "/dev/log";
+          # ready once it listens. A datagram socket, so the path, not a connect.
+          readiness.waitFor.path.path = socket;
         };
 
         # its output is the syslog messages, so it is logged like any unit's - unless units log

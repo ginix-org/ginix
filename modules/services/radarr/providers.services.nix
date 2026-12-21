@@ -23,7 +23,7 @@ let
 
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.radarr" [ "linux" ] {
     providers.services.units.radarr = {
       inherit (cfg) user group;
 

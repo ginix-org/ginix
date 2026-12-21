@@ -9,7 +9,7 @@ let
   cfg = config.services.upower;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.upower" [ "linux" ] {
     providers.services.units.upower = {
       description = "daemon for power management";
 

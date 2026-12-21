@@ -16,7 +16,7 @@ in
     '';
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.seahorse" [ "linux" ] {
     environment.systemPackages = [ pkgs.seahorse ];
     services.dbus.packages = [ pkgs.seahorse ];
 

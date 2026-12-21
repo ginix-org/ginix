@@ -68,7 +68,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.mango" [ "linux" ] {
     environment.systemPackages = [
       cfg.package
 

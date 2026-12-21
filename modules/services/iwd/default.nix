@@ -58,7 +58,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.iwd" [ "linux" ] {
     services.iwd.settings = {
       General = {
         # on by default, so iwd works alone; disable to leave IP to a dhcp client

@@ -9,7 +9,7 @@ let
   cfg = config.services.ddccontrol;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.ddccontrol" [ "linux" ] {
     providers.services.units.ddccontrol = {
       description = "control monitor parameters, like brightness, contrast, and other...";
 

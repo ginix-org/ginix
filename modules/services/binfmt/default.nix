@@ -187,28 +187,32 @@ in
     };
   };
 
-  config = lib.mkIf (cfg.registrations != { }) {
-    boot.supportedFilesystems.binfmt_misc.enable = true;
+  config = lib.mkMerge [
+    { system.supportedKernels."services.binfmt" = [ "linux" ]; }
 
-    fileSystems."/proc/sys/fs/binfmt_misc" = {
-      device = "binfmt_misc";
-      fsType = "binfmt_misc";
-      options = [
-        "nosuid"
-        "nodev"
-        "noexec"
-        "nofail"
-      ];
-    };
+    (lib.mkIf (cfg.registrations != { }) {
+      boot.supportedFilesystems.binfmt_misc.enable = true;
 
-    providers.services.units.binfmt = {
-      description = "register binary formats with the kernel";
+      fileSystems."/proc/sys/fs/binfmt_misc" = {
+        device = "binfmt_misc";
+        fsType = "binfmt_misc";
+        options = [
+          "nosuid"
+          "nodev"
+          "noexec"
+          "nofail"
+        ];
+      };
 
-      # early, before anything may exec a foreign binary. The binfmt_misc mount is an fstab
-      # entry, so `mount-filesystems` provides it.
-      requires = config.providers.services.lib.present [ "mount-filesystems" ];
+      providers.services.units.binfmt = {
+        description = "register binary formats with the kernel";
 
-      type.oneshot.command = toString register;
-    };
-  };
+        # early, before anything may exec a foreign binary. The binfmt_misc mount is an fstab
+        # entry, so `mount-filesystems` provides it.
+        requires = config.providers.services.lib.present [ "mount-filesystems" ];
+
+        type.oneshot.command = toString register;
+      };
+    })
+  ];
 }

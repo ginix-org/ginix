@@ -8,7 +8,7 @@ let
   cfg = config.services.gardendevd;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.gardendevd" [ "linux" ] {
     providers.services.units.gardendevd = {
       description = "device event daemon (gardendevd)";
 

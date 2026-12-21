@@ -9,7 +9,7 @@ let
   cfg = config.services.docker;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.docker" [ "linux" ] {
     providers.services.units.docker = {
       description = "docker daemon";
 

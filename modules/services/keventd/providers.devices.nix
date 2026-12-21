@@ -16,7 +16,7 @@ in
     type = lib.types.enum [ "keventd" ];
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.keventd" [ "linux" ] {
     providers.devices = {
       backend = "keventd";
       readsUdevRules = true;

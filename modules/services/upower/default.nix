@@ -42,7 +42,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.upower" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
 
     services.dbus.enable = true;

@@ -9,7 +9,7 @@ let
   cfg = config.services.jellyfin;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.jellyfin" [ "linux" ] {
     providers.services.units.jellyfin = {
       inherit (cfg) user group;
 

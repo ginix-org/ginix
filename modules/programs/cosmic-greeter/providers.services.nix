@@ -9,7 +9,7 @@ let
   cfg = config.programs.cosmic-greeter;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.cosmic-greeter" [ "linux" ] {
     providers.services.units.cosmic-greeter-daemon = {
       description = "COSMIC greeter D-Bus daemon";
 

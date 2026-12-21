@@ -9,7 +9,7 @@ let
   cfg = config.services.thermald;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.thermald" [ "linux" ] {
     providers.services.units.thermald = {
       description = "thermal daemon service";
 

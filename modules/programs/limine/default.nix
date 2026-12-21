@@ -267,7 +267,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf cfg.enable {
+    (lib.mkIfKernel config "programs.limine" [ "linux" ] {
       assertions = [
         {
           assertion =

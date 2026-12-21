@@ -7,7 +7,7 @@ let
 
   repoUrl = "https://github.com/finix-community/finix";
 
-  eval = lib.evalModules {
+  eval = (import ../modules/lib/extend.nix lib).evalModules {
     class = "nixos";
     specialArgs = { inherit modules; };
     modules = [

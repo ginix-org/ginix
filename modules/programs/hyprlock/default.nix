@@ -27,7 +27,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.hyprlock" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
 
     security.pam.services.hyprlock = {

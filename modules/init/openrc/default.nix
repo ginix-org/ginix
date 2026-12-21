@@ -210,7 +210,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.openrc.enable {
+    (lib.mkIfKernel config "openrc" [ "linux" ] {
       providers.services.backend = lib.mkDefault "openrc";
     })
 

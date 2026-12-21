@@ -13,7 +13,7 @@ in
     type = lib.types.enum [ "udev" ];
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.udev" [ "linux" ] {
     providers.devices = {
       backend = "udev";
       readsUdevRules = true;

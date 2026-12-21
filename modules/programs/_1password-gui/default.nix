@@ -43,7 +43,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs._1password-gui" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
 
     # Fixed for the same reason as the CLI's: 1Password requires its group to be

@@ -47,7 +47,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.logrotate" [ "linux" "freebsd" ] {
     providers.scheduler.tasks = {
       logrotate = {
         interval = "hourly";

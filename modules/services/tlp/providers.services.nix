@@ -11,7 +11,7 @@ let
 
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.tlp" [ "linux" ] {
     providers.services.units.tlp-start = {
       description = "tlp system startup";
 

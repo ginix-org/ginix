@@ -9,7 +9,7 @@ let
   cfg = config.services.rtkit;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.rtkit" [ "linux" ] {
     providers.services.units.rtkit-daemon = {
       description = "RealtimeKit scheduling policy service";
 

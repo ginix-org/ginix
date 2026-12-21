@@ -53,7 +53,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.autologin" [ "linux" ] {
     # a session needs a seat, from seatd or elogind
     assertions = [
       {

@@ -84,7 +84,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.dnsmasq" [ "linux" ] {
     services.dnsmasq.settings.dhcp-leasefile = lib.mkDefault "/var/lib/dnsmasq/dnsmasq.leases";
 
     environment.systemPackages = [ cfg.package ];

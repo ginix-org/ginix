@@ -9,7 +9,7 @@ let
   cfg = config.services.mdevd;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.mdevd" [ "linux" ] {
     providers.services.units.mdevd = {
       description = "device event daemon (mdevd)";
 

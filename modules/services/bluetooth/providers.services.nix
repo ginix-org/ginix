@@ -9,7 +9,7 @@ let
   cfg = config.services.bluetooth;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.bluetooth" [ "linux" ] {
     providers.services.units.bluetooth = {
       description = "bluetooth service";
 

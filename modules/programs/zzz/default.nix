@@ -33,7 +33,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.zzz" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
 
     services.sessiond-power.settings = lib.mkIf config.services.sessiond-power.enable {

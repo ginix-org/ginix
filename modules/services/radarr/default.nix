@@ -145,7 +145,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.radarr" [ "linux" ] {
     users.users = lib.optionalAttrs (cfg.user == "radarr") {
       radarr = {
         inherit (cfg) group;

@@ -9,7 +9,7 @@ let
   cfg = config.services.power-profiles-daemon;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.power-profiles-daemon" [ "linux" ] {
     providers.services.units.power-profiles-daemon = {
       description = "power profiles daemon";
 

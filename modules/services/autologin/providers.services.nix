@@ -9,7 +9,7 @@ let
   cfg = config.services.autologin;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.autologin" [ "linux" ] {
     # autologin runs on tty1, so it claims `tty-tty1`, replacing the getty prompt there
     providers.services.units.tty-tty1 = {
       description = "autologin";

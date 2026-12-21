@@ -51,7 +51,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.greetd" [ "linux" ] {
     services.greetd.settings = {
       terminal.vt = lib.mkDefault "next";
       default_session = {

@@ -9,7 +9,7 @@ let
   cfg = config.services.sddm;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.sddm" [ "linux" ] {
     providers.services.units.sddm = {
       description = "sddm display manager";
 

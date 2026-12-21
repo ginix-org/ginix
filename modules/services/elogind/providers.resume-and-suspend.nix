@@ -56,7 +56,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf cfg.enable {
+    (lib.mkIfKernel config "services.elogind" [ "linux" ] {
       providers.resumeAndSuspend.backend = lib.mkDefault "elogind";
     })
 

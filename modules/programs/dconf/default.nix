@@ -266,26 +266,30 @@ in
     };
   };
 
-  config = lib.mkIf (cfg.enable || cfg.profiles != { }) {
-    programs.dconf.packages = lib.mapAttrsToList mkDconfProfile cfg.profiles;
+  config = lib.mkMerge [
+    { system.supportedKernels."programs.dconf" = [ "linux" ]; }
 
-    environment.etc.dconf = lib.mkIf (cfg.packages != [ ]) {
-      source = pkgs.symlinkJoin {
-        name = "finix-dconf-system-config";
-        paths = map (package: "${package}/etc/dconf") cfg.packages;
-        nativeBuildInputs = [ (lib.getBin cfg.package) ];
-        postBuild = ''
-          if test -d $out/db; then
-            dconf update $out/db
-          fi
-        '';
+    (lib.mkIf (cfg.enable || cfg.profiles != { }) {
+      programs.dconf.packages = lib.mapAttrsToList mkDconfProfile cfg.profiles;
+
+      environment.etc.dconf = lib.mkIf (cfg.packages != [ ]) {
+        source = pkgs.symlinkJoin {
+          name = "finix-dconf-system-config";
+          paths = map (package: "${package}/etc/dconf") cfg.packages;
+          nativeBuildInputs = [ (lib.getBin cfg.package) ];
+          postBuild = ''
+            if test -d $out/db; then
+              dconf update $out/db
+            fi
+          '';
+        };
       };
-    };
 
-    services.dbus.packages = [ cfg.package ];
-    environment.systemPackages = [ cfg.package ];
-    security.pam.environment.GIO_EXTRA_MODULES = lib.mkIf cfg.enable {
-      default = [ "${lib.getLib cfg.package}/lib/gio/modules" ];
-    };
-  };
+      services.dbus.packages = [ cfg.package ];
+      environment.systemPackages = [ cfg.package ];
+      security.pam.environment.GIO_EXTRA_MODULES = lib.mkIf cfg.enable {
+        default = [ "${lib.getLib cfg.package}/lib/gio/modules" ];
+      };
+    })
+  ];
 }

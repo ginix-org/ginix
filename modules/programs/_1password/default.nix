@@ -27,7 +27,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs._1password" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
 
     # fixed gid: 1Password refuses to run if its group is not above 1000

@@ -9,7 +9,7 @@ let
   cfg = config.services.sshguard;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.sshguard" [ "linux" ] {
     providers.services.units.sshguard = {
       description = "ssh brute-force guard";
 

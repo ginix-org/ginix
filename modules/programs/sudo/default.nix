@@ -31,7 +31,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.sudo" [ "linux" ] {
     environment.systemPackages = [
       cfg.package
     ];

@@ -9,7 +9,7 @@ let
   cfg = config.services.iwd;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.iwd" [ "linux" ] {
     providers.services.units.iwd = {
       description = "wireless service";
 

@@ -117,7 +117,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.wpa_supplicant" [ "linux" ] {
     assertions = [
       {
         assertion = cfg.dbus || cfg.interfaces != [ ];

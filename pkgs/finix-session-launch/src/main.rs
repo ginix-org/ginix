@@ -160,16 +160,14 @@ struct Args {
     payload: Vec<OsString>,
 }
 
+unsafe extern "C" {
+    fn getuid() -> u32;
+}
+
 /// The user this process runs as, by name: the default for `--user`. From the real uid and
 /// /etc/passwd, not `$USER`, which may be stale under `setpriv --reuid`.
 fn current_user() -> Option<String> {
-    let status = fs::read_to_string("/proc/self/status").ok()?;
-    let uid = status
-        .lines()
-        .find_map(|line| line.strip_prefix("Uid:"))?
-        .split_whitespace()
-        .next()?
-        .to_string();
+    let uid = unsafe { getuid() }.to_string();
 
     fs::read_to_string("/etc/passwd")
         .ok()?

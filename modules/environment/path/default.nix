@@ -31,24 +31,28 @@
   };
 
   config = {
-    environment.systemPackages = with pkgs; [
-      acl
-      attr
-      findutils
-      getent
-      getconf
-      less
-      libcap
-      ncurses
-      procps
-      su
-      time
-      util-linux
-      which
+    # what this kernel has of these
+    environment.systemPackages = lib.filter (lib.meta.availableOn pkgs.stdenv.hostPlatform) (
+      with pkgs;
+      [
+        acl
+        attr
+        findutils
+        getent
+        getconf
+        less
+        libcap
+        ncurses
+        procps
+        su
+        time
+        util-linux
+        which
 
-      gawk
-      gnugrep
-    ];
+        gawk
+        gnugrep
+      ]
+    );
 
     environment.pathsToLink = [
       "/bin"

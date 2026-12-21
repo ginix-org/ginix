@@ -27,7 +27,8 @@ in
   options.programs.shadow = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = true;
+      default = pkgs.stdenv.hostPlatform.isLinux;
+      defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
       description = ''
         Whether to enable [shadow](${pkgs.shadow.meta.homepage}).
 
@@ -155,7 +156,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.shadow" [ "linux" ] {
     environment.etc."login.defs".source = format.generate "login.defs" cfg.settings;
 
     # written by `pam_lastlog`, which every login path runs. Without them `last`, `lastlog`

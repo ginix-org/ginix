@@ -9,7 +9,7 @@ let
   cfg = config.services.sessiond-uaccess;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.sessiond-uaccess" [ "linux" ] {
     providers.services.units.sessiond-uaccess = {
       description = "grant device access to active local sessions";
 

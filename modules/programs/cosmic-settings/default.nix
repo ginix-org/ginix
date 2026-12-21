@@ -59,7 +59,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.cosmic-settings" [ "linux" ] {
     environment.systemPackages = [
       cfg.package
       cfg.daemon.package

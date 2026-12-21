@@ -131,7 +131,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.victorialogs" [ "linux" "freebsd" ] {
     services.victorialogs.extraArgs = lib.mkBefore (
       [
         "-storageDataPath=${cfg.dataDir}"

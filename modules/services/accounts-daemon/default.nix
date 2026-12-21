@@ -37,7 +37,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.accounts-daemon" [ "linux" ] {
     environment.pathsToLink = [ "/share/accountsservice" ];
 
     services.dbus.enable = true;

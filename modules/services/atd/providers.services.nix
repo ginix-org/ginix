@@ -9,7 +9,7 @@ let
   cfg = config.services.atd;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.atd" [ "linux" ] {
     providers.services.units.atd = {
       description = "deferred execution scheduler";
       requires = [ "tmpfiles-setup" ] ++ config.providers.services.lib.present [ "syslogd" ];

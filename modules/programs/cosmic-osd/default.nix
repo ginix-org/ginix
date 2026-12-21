@@ -41,7 +41,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.cosmic-osd" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
   };
 }
