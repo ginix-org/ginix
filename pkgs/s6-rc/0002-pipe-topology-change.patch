@@ -1,0 +1,85 @@
+s6-rc-update: create/drop fdholder pipes when pipeline topology changes
+
+A longrun stdin is either a dup of the supervisor stdin (no
+producers) or an fdholder pipe (at least one producer). The
+bijective-conversion flag promised pipes carry over unchanged even
+when that zeroness flipped, so no pipe was created when a consumer
+gained its first producer and the consumer later died retrieving
+a nonexistent pipe. Only mark bijective when zeroness is unchanged,
+restart the consumer on a flip (its stdin can only change at exec),
+restart a producer which gains or loses its consumer (its stdout
+plumbing changes likewise), and delete the old pipe whenever the
+new service does not preserve it - including the >=1 -> 0 case stock
+delete_unused_pipes missed. Written for harmonix against s6-rc
+0.7.0.0.
+
+--- a/src/s6-rc/s6-rc-update.c
++++ b/src/s6-rc/s6-rc-update.c
+@@ -189,8 +188,25 @@
+       bitarray_set(conversion_table + i * bitarray_div8(newn), x) ;
+       if (oldstate[i] & 8)
+       {
+-        newstate[x] |= 4 ;
+         if ((i < olddb->nlong) != (x < newdb->nlong)) oldstate[i] |= 4 ;
++        else if (i < olddb->nlong)
++        {
++         /* A longrun's stdin is a dup of its supervisor's stdin when it
++            has no producers, and the read end of an fdholder pipe when
++            it has at least one. The bijective flag promises the pipes
++            carry over unchanged, so it may only be set when that
++            zeroness is the same in both databases; otherwise the pipe
++            must be created (or dropped) and this service restarted,
++            since its stdin can only change at exec time. The same
++            holds, mirrored, for the producer side: if this service
++            gains or loses its consumer, its stdout plumbing changes
++            and it must restart too. */
++          int pipes_changed = (!olddb->services[i].x.longrun.nproducers != !newdb->services[x].x.longrun.nproducers) ;
++          int consumer_changed = ((olddb->services[i].x.longrun.consumer < olddb->nlong) != (newdb->services[x].x.longrun.consumer < newdb->nlong)) ;
++          if (!pipes_changed) newstate[x] |= 4 ;
++          if (pipes_changed || consumer_changed) oldstate[i] |= 4 ;
++        }
++        else newstate[x] |= 4 ;
+       }
+     }
+   }
+@@ -400,11 +410,21 @@
+ 
+  /* Updating the pipes contained in the fdholder */
+ 
+-static inline int delete_unused_pipes (s6_fdholder_t *a, s6rc_db_t const *olddb, unsigned char const *oldstate, tain const *deadline)
++static inline int delete_unused_pipes (s6_fdholder_t *a, s6rc_db_t const *olddb, unsigned char const *oldstate, s6rc_db_t const *newdb, unsigned char const *newstate, unsigned int const *invimage, tain const *deadline)
+ {
+   unsigned int i = olddb->nlong ;
+   while (i--)
+-    if (!(oldstate[i] & 8) && olddb->services[i].x.longrun.nproducers)
++  {
++   /* The old pipe is preserved only when this service converts
++      bijectively to a new longrun which still has producers. In
++      every other case - it disappeared, it converted to a short
++      service, or it stopped having producers - the pipe is unused
++      and must be deleted, not merely not recreated. */
++    int preserve = 0 ;
++    unsigned int j = newdb->nlong + newdb->nshort ;
++    while (j--)
++      if (invimage[j] == i && j < newdb->nlong && (newstate[j] & 4) && newdb->services[j].x.longrun.nproducers) preserve = 1 ;
++    if (!preserve && olddb->services[i].x.longrun.nproducers)
+     {
+       size_t len = strlen(olddb->string + olddb->services[i].name) ;
+       char pipename[len + 13] ;
+@@ -414,6 +434,7 @@
+       pipename[10] = 'r' ;
+       if (!s6_fdholder_delete_g(a, pipename, deadline)) return 0 ;
+     }
++  }
+   return 1 ;
+ }
+ 
+@@ -519,7 +540,7 @@
+   memcpy(fnsocket, live, livelen) ;
+   memcpy(fnsocket + livelen, "/servicedirs/" S6RC_FDHOLDER "/s", sizeof("/servicedirs/" S6RC_FDHOLDER "/s")) ;
+   if (!s6_fdholder_start_g(&a, fnsocket, deadline)) goto hammer ;
+-  if (!delete_unused_pipes(&a, olddb, oldstate, deadline)) goto freehammer ;
++  if (!delete_unused_pipes(&a, olddb, oldstate, newdb, newstate, invimage, deadline)) goto freehammer ;
+   if (!rename_pipes(&a, olddb, newdb, newstate, invimage, deadline)) goto freehammer ;
+   if (!create_new_pipes(&a, newdb, newstate, deadline)) goto freehammer ;
+   s6_fdholder_end(&a) ;

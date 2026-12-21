@@ -16,6 +16,7 @@
     {
       nixosModules = import ./modules;
       overlays.without-systemd = import ./overlays/without-systemd.nix;
+      overlays.s6-rc-update-fixes = import ./overlays/s6-rc-update-fixes.nix;
 
       lib.finixSystem =
         {

@@ -18,8 +18,10 @@ let
 
   s6rc = pkgs.s6-rc;
 
-  # s6-rc dependencies bind lifetimes: stopping or restarting a unit restarts what depends on it.
-  # A switch brings everything back up afterwards, so dependants restart rather than stay down.
+  # s6-rc dependencies bind lifetimes: stopping or restarting a unit restarts what depends
+  # on it, and a switch brings everything back up afterwards. Across a database update stock
+  # s6-rc-update additionally propagates restarts to still-up dependents of new services;
+  # the s6-rc-update fixes overlay removes that part. Without it, switches bounce more.
   dependencies = unit: lib.concatMapStrings (dep: "${dep}\n") unit.requires;
 
   readinessLib = import ../../providers/services/readiness.nix {
