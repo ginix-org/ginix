@@ -660,9 +660,7 @@ in
         stopTimeout = true;
         timeoutKill = true;
 
-        # not yet: ExecStopPost/ExecStop could carry finish/down, but their argument and
-        # environment conventions differ enough from the contract's that they want their
-        # own translation pass. Both are refused with a warning rather than approximated.
+        # ExecStopPost conventions differ enough to need their own translation.
         finish = false;
         oneshotDown = false;
 

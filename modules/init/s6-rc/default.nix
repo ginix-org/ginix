@@ -54,23 +54,17 @@ let
 
   # `logs`: unit name -> logger argv or null. Only the system tree has loggers.
 
-  # the PATH and environment preamble every generated script for a unit shares - its run,
-  # its oneshot down and its finish all start from the same process state the unit asked for
-  preamble = name: unit: ''
+  # Shared by run/up/down/finish so cleanup sees the unit's PATH/environment.
+  preamble = unit: ''
     ${lib.optionalString (unit.path != [ ]) "export PATH=${lib.makeBinPath unit.path}:$PATH"}
     ${lib.concatStringsSep "\n" (
       lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg v}") unit.environment
     )}
   '';
 
-  # how a unit's user and group become a command prefix. `s6-setuidgid user:group` is no
-  # shortcut: upstream parses only numeric uid:gid there, and resolving names to numbers at
-  # build time would need every account's ids known here - they are not (userborn units have
-  # no uid yet, and a unit may name an external account). So names resolve at runtime:
-  # s6-envuidgid reads UID/GID/GIDLIST from the account, a second `-g` replaces the primary
-  # group, and s6-applyuidgid applies all three. The primary group is what is promised;
-  # the supplementary set is the named user's, which no s6 tool combination overrides to a
-  # different account's set - and nothing in the contract asks it to.
+  # `s6-setuidgid user:group` parses only numeric ids, and ids aren't known at build
+  # time (userborn/external accounts) - resolve names at runtime instead. Primary
+  # group is the named one; supplementary groups stay the named user's.
   asUser =
     unit:
     if unit.user == null && unit.group == null then
@@ -84,7 +78,7 @@ let
   runScript =
     logs: name: unit:
     pkgs.writeShellScript "${name}-run" ''
-      ${preamble name unit}
+      ${preamble unit}
       ${lib.optionalString ((logs.${name} or null) != null) ''
         # stdout and stderr to the unit's logger
         exec > >(exec ${lib.escapeShellArgs logs.${name}}) 2>&1
@@ -107,58 +101,59 @@ let
       }
     '';
 
-  # a oneshot's teardown, run by s6-rc when the oneshot comes down or restarts. Same
-  # preamble and syslog road as its `up` - it is the same unit, undoing itself.
+  # Shares up's identity/environment: teardown must undo as the unit that set up.
   downScript =
     logs: name: unit:
     pkgs.writeShellScript "${name}-down" ''
-      ${preamble name unit}
+      ${preamble unit}
       ${lib.optionalString ((logs.${name} or null) != null) ''
         exec > >(exec ${lib.escapeShellArgs logs.${name}}) 2>&1
       ''}
       exec ${asUser unit}${(variantOf unit).down}
     '';
 
-  # a service's finish: s6-supervise runs it on every exit with exit code / signal /
-  # servicedir / process-group as arguments. The wrapper exports the contract's
-  # normalised names, passes the arguments through untouched as "$@", and always
-  # exits 0 - s6-supervise reads a finish exit of 125 as "do not restart", and that
-  # convention is the supervisor's, not the unit's to trigger by accident. No syslog
-  # redirect: a finish script is short-lived, it is not a daemon with a logger child of
-  # its own to orphan, and its output belongs with the supervisor's catch-all.
+  # Always exit 0 (hence `|| :` too, in case the shell ever gains `-e`): s6 reads
+  # finish exit 125 as "do not restart", which must not be unit-triggerable. No syslog
+  # redirect: short-lived, output to the catch-all. $3 is normalised to the unit name
+  # (s6 passes the service directory there).
   finishScript =
     name: unit:
     pkgs.writeShellScript "${name}-finish" ''
-      ${preamble name unit}
+      ${preamble unit}
       SERVICE_EXIT_CODE=$1
       if [ "$1" -gt 255 ] 2>/dev/null; then SERVICE_EXIT_SIGNAL=$2; else SERVICE_EXIT_SIGNAL=0; fi
       SERVICE_NAME=${lib.escapeShellArg name}
       export SERVICE_EXIT_CODE SERVICE_EXIT_SIGNAL SERVICE_NAME
-      ${asUser unit}${(variantOf unit).finish} "$@"
+      ${asUser unit}${(variantOf unit).finish} "$1" "$2" ${lib.escapeShellArg name} "$4" || :
       exit 0
     '';
 
-  # s6 has two clocks where the contract's older vocabulary had one: `timeout-kill`
-  # bounds SIGTERM-to-SIGKILL in s6-supervise, `timeout-down` bounds how long s6-rc
-  # waits for the down transition to report. The mapping the contract describes:
-  # the kill clock is timeoutKill where set, stopTimeout otherwise (so a unit which
-  # set only stopTimeout gains the kill stopTimeout always promised); the transition
-  # clock is stopTimeout where set, else the kill clock plus five seconds of grace
-  # for finish to run in. Neither being set emits neither file, which is s6's own
-  # unbounded default.
+  # timeout-kill = timeoutKill ?? stopTimeout; timeout-down = stopTimeout
+  # ?? timeout-kill+5 (finish grace; 5s is also s6's default finish cap, raised
+  # to timeout-down when finish is set - see unitDir). Neither set, or a set
+  # value of 0: emit neither file - s6's unbounded default. Where both are set
+  # timeout-down never undercuts timeout-kill+5.
   killTimeoutOf =
     unit:
-    if (variantOf unit).timeoutKill or null != null then
-      (variantOf unit).timeoutKill
-    else
-      (variantOf unit).stopTimeout or null;
+    let
+      v =
+        if (variantOf unit).timeoutKill or null != null then
+          (variantOf unit).timeoutKill
+        else
+          (variantOf unit).stopTimeout or null;
+    in
+    if v == null || v == 0 then null else v;
 
   downTimeoutOf =
     unit:
-    if (variantOf unit).stopTimeout or null != null then
-      (variantOf unit).stopTimeout
-    else if killTimeoutOf unit != null then
-      killTimeoutOf unit + 5
+    let
+      s = (variantOf unit).stopTimeout or null;
+      k = killTimeoutOf unit;
+    in
+    if s != null && s != 0 then
+      if k != null then lib.max s (k + 5) else s
+    else if k != null then
+      k + 5
     else
       null;
 
@@ -192,6 +187,11 @@ let
             ''
         + lib.optionalString ((variantOf unit).finish or null != null) ''
           ln -s ${finishScript name unit} $out/source/${name}/finish
+        ''
+        # s6 caps finish at 5s unless told otherwise; a transition bound the unit
+        # asked for is the budget its finish may use
+        + lib.optionalString ((variantOf unit).finish or null != null && downTimeoutOf unit != null) ''
+          printf '%d\n' ${toString (downTimeoutOf unit * 1000)} > $out/source/${name}/timeout-finish
         ''
       else
         ''
@@ -558,15 +558,10 @@ in
       providers.services.s6-rc.database = database;
 
       providers.services.supportedFeatures = {
-        # `timeout-up`, `timeout-down` and `timeout-kill`, per unit - the two clocks s6
-        # distinguishes natively, mapped from stopTimeout/timeoutKill as described at
-        # killTimeoutOf above
+        # timeout-up/down/kill per unit - mapping at killTimeoutOf
         startTimeout = true;
         stopTimeout = true;
         timeoutKill = true;
-
-        # `./finish`, run by s6-supervise on every exit, and a oneshot's `down`, run by
-        # s6-rc on the way down: both are the supervisor's own files here
         finish = true;
         oneshotDown = true;
 
@@ -580,9 +575,7 @@ in
         ];
 
         user = true;
-        # through the s6-envuidgid/s6-applyuidgid chain in asUser: the primary group is
-        # the named one; the supplementary set remains the named user's, which s6 has no
-        # way to replace with another group's set and the contract does not promise
+        # primary group only - see asUser
         group = true;
         path = true;
       };

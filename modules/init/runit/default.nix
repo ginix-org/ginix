@@ -336,6 +336,7 @@ in
         startTimeout = false;
         stopTimeout = false;
         timeoutKill = false;
+        # runit's ./finish conventions differ and are not wired up here
         finish = false;
         oneshotDown = false;
 

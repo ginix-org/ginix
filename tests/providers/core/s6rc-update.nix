@@ -1,18 +1,7 @@
-# s6-rc-update must not restart a service for acquiring a new dependency
-#
-# This is the behaviour overlays/s6-rc-update-fixes.nix exists for, and
-# it is tested by driving the patched binary directly, not through a
-# switch: the switch engine restarts fingerprint-changed units itself,
-# and a changed `requires` changes the fingerprint, so a switch would
-# restart the dependent no matter what s6-rc-update does and could not
-# tell the two apart. Invoking the update the way the backend's
-# activate does - migrate the live directory onto the incoming
-# database, nothing else - isolates the update's own transitions.
-#
-# The pipe-topology half of the overlay cannot occur in a
-# harmonix-generated database (no unit declares producer-for), so it
-# is not asserted here; it was verified against hand-built source
-# trees while the overlay was written.
+# s6-rc-update must not restart a service for acquiring a new dependency.
+# Driving the binary directly is essential: via a switch the engine
+# restarts fingerprint-changed units itself, masking the update's choice.
+# Pipe flips cannot occur in generated dbs (no producer-for): untested here.
 {
   pkgs,
   lib,

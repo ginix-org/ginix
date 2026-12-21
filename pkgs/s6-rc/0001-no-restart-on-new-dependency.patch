@@ -1,13 +1,9 @@
-s6-rc-update: do not restart a service for acquiring a new dependency
+s6-rc-update: do not restart a service for a dependency that is not up
 
-Dependencies order the start transition. Stock s6-rc-update propagates
-a restart to every still-up service which depends on a service that
-is new in the incoming database, bouncing unrelated services on
-every switch that adds a unit early in the graph. Keep the service
-running; the caller brings the new dependency up against the new
-database. Written for harmonix against s6-rc 0.7.0.0; the upstream
-fixpoint loop and its dependent-marking are removed rather than
-disabled, and the now-unused newstate flag 128 is dropped.
+Dependencies order starts; stock s6-rc-update restarts still-up
+dependents, bouncing unrelated units. The caller must bring the
+dependency up itself - standalone s6-rc-update will not.
+Against s6-rc 0.7.0.0.
 
 --- a/src/s6-rc/s6-rc-update.c
 +++ b/src/s6-rc/s6-rc-update.c
@@ -19,7 +15,7 @@ disabled, and the now-unused newstate flag 128 is dropped.
   */
  
  static inline void parse_line (stralloc *sa, char const *s, size_t slen, unsigned int *newnames, unsigned char *oldstate, cdb const *oldc, s6rc_db_t const *olddb)
-@@ -219,7 +235,6 @@
+@@ -219,7 +233,6 @@
  
    for (;;)
    {
@@ -27,22 +23,17 @@ disabled, and the now-unused newstate flag 128 is dropped.
      unsigned int i = newn ;
      while (i--) newstate[i] &= 28 ;
  
-@@ -255,22 +270,17 @@
+@@ -254,23 +267,10 @@
+     }
  
  
-    /*
+-   /*
 -     Check for new dependencies. If a new service is still up but depends on a
 -     new service that is not, it has to be restarted. Mark the old service for
 -     restart and loop until there are no new dependencies.
-+     A service which is still up is deliberately NOT restarted merely
-+     because it acquired a dependency on a service that is new in this
-+     database. Dependencies order the start transition; they do not
-+     require the dependent to be restarted when a new one appears.
-+     The new dependency is brought up by the caller's own up change
-+     against the new database. (Stock s6-rc-update instead propagates
-+     a restart to every such dependent, which bounces unrelated
-+     services on every switch that adds a unit early in the graph.)
-    */
+-   */
++   /* Do not restart a still-up service whose dependency is not up:
++      dependencies order starts only. The caller must bring it up. */
  
 -    s6rc_graph_closure(newdb, newstate, 5, 1) ;
 -    i = newn ;

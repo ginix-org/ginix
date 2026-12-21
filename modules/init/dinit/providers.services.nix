@@ -113,6 +113,14 @@ let
 
   mkBootSide =
     scope: name: unit:
+    let
+      # one clock, as on finit: timeoutKill where set, else stopTimeout
+      killTimeout =
+        if (variantOf unit).timeoutKill or null != null then
+          (variantOf unit).timeoutKill
+        else
+          (variantOf unit).stopTimeout or null;
+    in
     {
       type = typeOf unit;
       depends-ms = map (edgeIn scope) unit.requires;
@@ -131,17 +139,9 @@ let
     // {
       start-timeout = startTimeoutOf unit;
     }
-    # one clock, as on finit: driven by timeoutKill where set, stopTimeout otherwise
-    //
-      lib.optionalAttrs
-        (((variantOf unit).timeoutKill or null) != null || ((variantOf unit).stopTimeout or null) != null)
-        {
-          stop-timeout =
-            if (variantOf unit).timeoutKill or null != null then
-              (variantOf unit).timeoutKill
-            else
-              (variantOf unit).stopTimeout;
-        };
+    // lib.optionalAttrs (killTimeout != null) {
+      stop-timeout = killTimeout;
+    };
 
   # units that require nothing depend on the latch
   mkSystemUnit =
@@ -365,8 +365,7 @@ in
         stopTimeout = true;
         timeoutKill = true;
 
-        # not yet: dinit has no every-exit hook to hang finish on, and no oneshot down wired
-        # up here. Both are refused with a warning rather than approximated.
+        # No every-exit hook for finish; no oneshot down.
         finish = false;
         oneshotDown = false;
 

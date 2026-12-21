@@ -116,9 +116,7 @@ in
         stopTimeout = true;
         timeoutKill = true;
 
-        # not yet: finit's exec-stop-post runs on stop only, where the contract's finish runs
-        # on every exit, and a oneshot's down has no finit equivalent wired up here. Both are
-        # refused with a warning rather than approximated.
+        # exec-stop-post is stop-only, so no every-exit finish; no oneshot down.
         finish = false;
         oneshotDown = false;
 
