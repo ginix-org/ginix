@@ -131,9 +131,17 @@ let
     // {
       start-timeout = startTimeoutOf unit;
     }
-    // lib.optionalAttrs ((variantOf unit).stopTimeout or null != null) {
-      stop-timeout = (variantOf unit).stopTimeout;
-    };
+    # one clock, as on finit: driven by timeoutKill where set, stopTimeout otherwise
+    //
+      lib.optionalAttrs
+        (((variantOf unit).timeoutKill or null) != null || ((variantOf unit).stopTimeout or null) != null)
+        {
+          stop-timeout =
+            if (variantOf unit).timeoutKill or null != null then
+              (variantOf unit).timeoutKill
+            else
+              (variantOf unit).stopTimeout;
+        };
 
   # units that require nothing depend on the latch
   mkSystemUnit =
@@ -355,6 +363,12 @@ in
       providers.services.supportedFeatures = {
         startTimeout = true;
         stopTimeout = true;
+        timeoutKill = true;
+
+        # not yet: dinit has no every-exit hook to hang finish on, and no oneshot down wired
+        # up here. Both are refused with a warning rather than approximated.
+        finish = false;
+        oneshotDown = false;
 
         # dinit's `readiness-notification` is not used yet, so no notify or s6
         readiness = [

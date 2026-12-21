@@ -244,8 +244,76 @@ let
                       is killed. Subject to
                       {option}`providers.services.supportedFeatures.stopTimeout`.
 
+                      Two clocks: this bounds the whole stop transition (`finish` included);
+                      {option}`timeoutKill` bounds the kill. One clock: `timeoutKill` wins
+                      where set, else this.
+
                       Implementation defaults are a few seconds. Set this for units that flush
                       state on exit, such as databases.
+                    '';
+                  };
+
+                  timeoutKill = lib.mkOption {
+                    type = with lib.types; nullOr (ints.between 1 86400);
+                    default = null;
+                    description = ''
+                      How long, in seconds, this unit is given between being asked to stop
+                      and being killed outright. Subject to
+                      {option}`providers.services.supportedFeatures.timeoutKill`.
+
+                      Distinct from {option}`stopTimeout` where an implementation has two
+                      clocks: `stopTimeout` bounds the transition the supervisor reports (and
+                      is given on top of this one, covering `finish`), this bounds the
+                      signal-to-SIGKILL delay. Where an implementation has one clock it is
+                      driven by this value where set, by `stopTimeout` otherwise, so a unit
+                      which sets only `stopTimeout` still gets the kill its description has
+                      always promised. `null` is no explicit bound: the implementation's
+                      default applies.
+                    '';
+                  };
+
+                  finish = lib.mkOption {
+                    type = with lib.types; nullOr program;
+                    default = null;
+                    description = ''
+                      A command run every time this unit's process exits - crash, kill or
+                      stop - before any restart, as the unit's user and group and with its
+                      environment and path. For cleaning up what the process left behind:
+                      children in its process group, interfaces it created, locks it held.
+                      Subject to {option}`providers.services.supportedFeatures.finish`.
+
+                      The command receives four positional arguments, mirroring s6's
+                      `./finish` convention: `$1` this process's exit code, or 256 if it was
+                      killed by a signal; `$2` the signal number that killed it, or 0;
+                      `$3` the unit's name; `$4` the dead process's process-group id. Only
+                      the first three are available on every implementation that honours
+                      this - `$4` is s6's alone, and runit's `finish` conventions differ
+                      again, so do not build on `$4` portably. The same three facts are
+                      exported as `SERVICE_EXIT_CODE`, `SERVICE_EXIT_SIGNAL` (`0` unless
+                      signalled) and `SERVICE_NAME`, which is the form to prefer.
+
+                      The command's exit status is inert: it never decides whether the unit
+                      restarts, and supervisor conventions built on it (s6's exit 125, "do
+                      not restart") are swallowed by the implementation rather than leaked
+                      to the unit. A supervisor which cannot run this at all says so with a
+                      warning rather than silently dropping the cleanup.
+                    '';
+                  };
+
+                  down = lib.mkOption {
+                    type = with lib.types; nullOr program;
+                    default = null;
+                    description = ''
+                      A command run when this oneshot is stopped or restarted - the teardown
+                      counterpart of its command: unassign the address, unmount what was
+                      mounted. A restart is `down` followed by the command, in that order.
+                      Subject to {option}`providers.services.supportedFeatures.oneshotDown`.
+
+                      This is teardown of this unit alone. It adds no stop edges to the
+                      graph: dependencies still govern starting only, and nothing that
+                      required this oneshot is stopped or restarted when it comes down. A
+                      nonzero exit is a failed stop transition; a switch reports it and
+                      carries on with the rest of the change.
                     '';
                   };
 
@@ -421,6 +489,8 @@ let
                             reloadTriggers
                             startTimeout
                             stopTimeout
+                            timeoutKill
+                            finish
                             ;
                         };
                       };
@@ -438,6 +508,7 @@ let
                         options = {
                           inherit
                             command
+                            down
                             terminal
                             restartIfChanged
                             reloadTriggers
@@ -569,6 +640,46 @@ in
           unit may take to stop before it is killed outright.
         '';
       };
+
+      timeoutKill = lib.mkOption {
+        type = lib.types.bool;
+        description = ''
+          Whether the selected {option}`providers.services` implementation can bound how long a
+          unit is given between being asked to stop and being killed outright, as its own
+          bound distinct from {option}`providers.services.supportedFeatures.stopTimeout` where
+          the implementation distinguishes the two clocks (s6's `timeout-kill` against
+          `timeout-down`).
+
+          When `false`, a unit's {option}`providers.services.units.<name>.type.service.timeoutKill`
+          is not honoured as a bound of its own: the implementation uses whatever single clock
+          it has, driven by `timeoutKill` where it can be and `stopTimeout` otherwise, and says
+          so with a warning.
+        '';
+      };
+
+      finish = lib.mkOption {
+        type = lib.types.bool;
+        description = ''
+          Whether the selected {option}`providers.services` implementation can run a service
+          unit's `finish` command on every exit of its process - crash, kill or stop - before
+          any restart.
+
+          When `false`, the command is not run and a warning says so.
+        '';
+      };
+
+      oneshotDown = lib.mkOption {
+        type = lib.types.bool;
+        description = ''
+          Whether the selected {option}`providers.services` implementation can run a oneshot
+          unit's `down` command when the oneshot is stopped or restarted, so a oneshot can
+          undo what its command set up (an address assigned, a mount made) instead of only
+          ever setting things up.
+
+          When `false`, the command is not run and a warning says so.
+        '';
+      };
+
 
       readiness = lib.mkOption {
         type = lib.types.listOf (
@@ -1029,6 +1140,29 @@ in
           + "implementation cannot bound - it will be killed on whatever schedule that "
           + "implementation uses."
         ) (lib.filterAttrs (_: u: (serviceOf u).stopTimeout or null != null) cfg.units)
+      )
+      ++ lib.optionals (cfg.backend != "none" && !cfg.supportedFeatures.timeoutKill) (
+        lib.mapAttrsToList (
+          name: _:
+          "providers.services.units.${name} sets a timeoutKill, which the ${cfg.backend} "
+          + "implementation cannot bound as its own clock - the kill, if any, happens on "
+          + "whatever single schedule that implementation uses."
+        ) (lib.filterAttrs (_: u: (serviceOf u).timeoutKill or null != null) cfg.units)
+      )
+      ++ lib.optionals (cfg.backend != "none" && !cfg.supportedFeatures.finish) (
+        lib.mapAttrsToList (
+          name: _:
+          "providers.services.units.${name} sets a finish command, which the ${cfg.backend} "
+          + "implementation cannot run - whatever it was meant to clean up will be left."
+        ) (lib.filterAttrs (_: u: (serviceOf u).finish or null != null) cfg.units)
+      )
+      ++ lib.optionals (cfg.backend != "none" && !cfg.supportedFeatures.oneshotDown) (
+        lib.mapAttrsToList (
+          name: _:
+          "providers.services.units.${name} sets a down command, which the ${cfg.backend} "
+          + "implementation cannot run - stopping or restarting this oneshot will not undo "
+          + "what its command set up."
+        ) (lib.filterAttrs (_: u: ((u.type.oneshot or { }).down or null) != null) cfg.units)
       )
       # an unsupported `user` means the unit runs as root
       ++ lib.optionals (cfg.backend != "none") (

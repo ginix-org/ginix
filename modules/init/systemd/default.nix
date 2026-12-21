@@ -149,6 +149,9 @@ let
     logs: name: unit:
     let
       v = variantOf unit;
+      # one clock: TimeoutStopSec is the SIGTERM-to-SIGKILL delay, driven by timeoutKill
+      # where set and by stopTimeout otherwise, as on finit and dinit
+      killTimeout = if (v.timeoutKill or null) != null then v.timeoutKill else (v.stopTimeout or null);
     in
     section "Service" (
       typeLines name unit
@@ -162,7 +165,7 @@ let
       ++ [
         "TimeoutStartSec=${if v.startTimeout or null == null then "infinity" else toString v.startTimeout}"
       ]
-      ++ lib.optional (v.stopTimeout or null != null) "TimeoutStopSec=${toString v.stopTimeout}"
+      ++ lib.optional (killTimeout != null) "TimeoutStopSec=${toString killTimeout}"
 
       # There is no journald, so the default `journal` output would be lost. `syslog` is an
       # alias for `journal` since systemd 246.
@@ -655,6 +658,13 @@ in
       providers.services.supportedFeatures = {
         startTimeout = true;
         stopTimeout = true;
+        timeoutKill = true;
+
+        # not yet: ExecStopPost/ExecStop could carry finish/down, but their argument and
+        # environment conventions differ enough from the contract's that they want their
+        # own translation pass. Both are refused with a warning rather than approximated.
+        finish = false;
+        oneshotDown = false;
 
         readiness = [
           "notify"

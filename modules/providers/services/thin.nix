@@ -172,6 +172,9 @@ rec {
     # stopping is TERM then KILL on a fixed schedule
     startTimeout = false;
     stopTimeout = false;
+    timeoutKill = false;
+    finish = false;
+    oneshotDown = false;
 
     # no pidfile: the respawn loop would restart a forking daemon forever
     readiness = [

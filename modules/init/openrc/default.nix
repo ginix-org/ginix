@@ -219,6 +219,9 @@ in
         # supervise-daemon cannot bound a unit's start or stop
         startTimeout = false;
         stopTimeout = false;
+        timeoutKill = false;
+        finish = false;
+        oneshotDown = false;
 
         # No notify or s6. No pidfile: supervise-daemon would treat the fork as the daemon dying.
         readiness = [

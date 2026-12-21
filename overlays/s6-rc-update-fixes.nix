@@ -29,9 +29,7 @@ in
     patches =
       let
         have = map (p: builtins.baseNameOf (toString p)) (old.patches or [ ]);
-        missing = builtins.filter (
-          p: !(builtins.elem (builtins.baseNameOf (toString p)) have)
-        ) fixes;
+        missing = builtins.filter (p: !(builtins.elem (builtins.baseNameOf (toString p)) have)) fixes;
       in
       (old.patches or [ ]) ++ missing;
   });

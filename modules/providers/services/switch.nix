@@ -14,6 +14,7 @@ let
     "reloadTriggers"
     "startTimeout"
     "stopTimeout"
+    "timeoutKill"
   ];
 
   # A hash of the unit's contract definition. A switch restarts a unit when it changes. Backends
@@ -41,6 +42,7 @@ let
             ;
           startTimeout = variant.startTimeout or null;
           stopTimeout = variant.stopTimeout or null;
+          timeoutKill = variant.timeoutKill or null;
           path = map toString unit.path;
 
           reloadTriggers = map toString (variant.reloadTriggers or [ ]);

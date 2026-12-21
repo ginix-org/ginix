@@ -53,13 +53,38 @@ let
     if kindOf unit == "service" then readinessLib.scriptFor name (variantOf unit).readiness else null;
 
   # `logs`: unit name -> logger argv or null. Only the system tree has loggers.
+
+  # the PATH and environment preamble every generated script for a unit shares - its run,
+  # its oneshot down and its finish all start from the same process state the unit asked for
+  preamble = name: unit: ''
+    ${lib.optionalString (unit.path != [ ]) "export PATH=${lib.makeBinPath unit.path}:$PATH"}
+    ${lib.concatStringsSep "\n" (
+      lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg v}") unit.environment
+    )}
+  '';
+
+  # how a unit's user and group become a command prefix. `s6-setuidgid user:group` is no
+  # shortcut: upstream parses only numeric uid:gid there, and resolving names to numbers at
+  # build time would need every account's ids known here - they are not (userborn units have
+  # no uid yet, and a unit may name an external account). So names resolve at runtime:
+  # s6-envuidgid reads UID/GID/GIDLIST from the account, a second `-g` replaces the primary
+  # group, and s6-applyuidgid applies all three. The primary group is what is promised;
+  # the supplementary set is the named user's, which no s6 tool combination overrides to a
+  # different account's set - and nothing in the contract asks it to.
+  asUser =
+    unit:
+    if unit.user == null && unit.group == null then
+      ""
+    else if unit.group == null then
+      "${lib.getExe' pkgs.s6 "s6-setuidgid"} ${unit.user} "
+    else if unit.user != null then
+      "${lib.getExe' pkgs.s6 "s6-envuidgid"} ${unit.user} ${lib.getExe' pkgs.s6 "s6-envuidgid"} -g ${unit.group} ${lib.getExe' pkgs.s6 "s6-applyuidgid"} -Uz "
+    else
+      "${lib.getExe' pkgs.s6 "s6-envuidgid"} root ${lib.getExe' pkgs.s6 "s6-envuidgid"} -g ${unit.group} ${lib.getExe' pkgs.s6 "s6-applyuidgid"} -Uz ";
   runScript =
     logs: name: unit:
     pkgs.writeShellScript "${name}-run" ''
-      ${lib.optionalString (unit.path != [ ]) "export PATH=${lib.makeBinPath unit.path}:$PATH"}
-      ${lib.concatStringsSep "\n" (
-        lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg v}") unit.environment
-      )}
+      ${preamble name unit}
       ${lib.optionalString ((logs.${name} or null) != null) ''
         # stdout and stderr to the unit's logger
         exec > >(exec ${lib.escapeShellArgs logs.${name}}) 2>&1
@@ -74,15 +99,68 @@ let
           # the daemon must not inherit it: sysklogd reads an open fd 3 as a passed socket
           exec 3>&-
         ''
-      }exec ${
-        lib.optionalString (unit.user != null) "${lib.getExe' pkgs.s6 "s6-setuidgid"} ${unit.user} "
-      }${commandOf unit}${
+      }exec ${asUser unit}${commandOf unit}${
         # s6 readiness: append the daemon's flag with fd 3 (services only)
         lib.optionalString (
           kindOf unit == "service" && readinessOf unit == "s6" && (variantOf unit).readiness.s6.flag != null
         ) " ${(variantOf unit).readiness.s6.flag} 3"
       }
     '';
+
+  # a oneshot's teardown, run by s6-rc when the oneshot comes down or restarts. Same
+  # preamble and syslog road as its `up` - it is the same unit, undoing itself.
+  downScript =
+    logs: name: unit:
+    pkgs.writeShellScript "${name}-down" ''
+      ${preamble name unit}
+      ${lib.optionalString ((logs.${name} or null) != null) ''
+        exec > >(exec ${lib.escapeShellArgs logs.${name}}) 2>&1
+      ''}
+      exec ${asUser unit}${(variantOf unit).down}
+    '';
+
+  # a service's finish: s6-supervise runs it on every exit with exit code / signal /
+  # servicedir / process-group as arguments. The wrapper exports the contract's
+  # normalised names, passes the arguments through untouched as "$@", and always
+  # exits 0 - s6-supervise reads a finish exit of 125 as "do not restart", and that
+  # convention is the supervisor's, not the unit's to trigger by accident. No syslog
+  # redirect: a finish script is short-lived, it is not a daemon with a logger child of
+  # its own to orphan, and its output belongs with the supervisor's catch-all.
+  finishScript =
+    name: unit:
+    pkgs.writeShellScript "${name}-finish" ''
+      ${preamble name unit}
+      SERVICE_EXIT_CODE=$1
+      if [ "$1" -gt 255 ] 2>/dev/null; then SERVICE_EXIT_SIGNAL=$2; else SERVICE_EXIT_SIGNAL=0; fi
+      SERVICE_NAME=${lib.escapeShellArg name}
+      export SERVICE_EXIT_CODE SERVICE_EXIT_SIGNAL SERVICE_NAME
+      ${asUser unit}${(variantOf unit).finish} "$@"
+      exit 0
+    '';
+
+  # s6 has two clocks where the contract's older vocabulary had one: `timeout-kill`
+  # bounds SIGTERM-to-SIGKILL in s6-supervise, `timeout-down` bounds how long s6-rc
+  # waits for the down transition to report. The mapping the contract describes:
+  # the kill clock is timeoutKill where set, stopTimeout otherwise (so a unit which
+  # set only stopTimeout gains the kill stopTimeout always promised); the transition
+  # clock is stopTimeout where set, else the kill clock plus five seconds of grace
+  # for finish to run in. Neither being set emits neither file, which is s6's own
+  # unbounded default.
+  killTimeoutOf =
+    unit:
+    if (variantOf unit).timeoutKill or null != null then
+      (variantOf unit).timeoutKill
+    else
+      (variantOf unit).stopTimeout or null;
+
+  downTimeoutOf =
+    unit:
+    if (variantOf unit).stopTimeout or null != null then
+      (variantOf unit).stopTimeout
+    else if killTimeoutOf unit != null then
+      killTimeoutOf unit + 5
+    else
+      null;
 
   # one directory per unit, in the source layout s6-rc-compile expects
   unitDir =
@@ -112,16 +190,25 @@ let
             ''
               printf '3\n' > $out/source/${name}/notification-fd
             ''
+        + lib.optionalString ((variantOf unit).finish or null != null) ''
+          ln -s ${finishScript name unit} $out/source/${name}/finish
+        ''
       else
         ''
           printf '%s\n' ${runScript logs name unit} > $out/source/${name}/up
+        ''
+        + lib.optionalString (((variantOf unit).down or null) != null) ''
+          printf '%s\n' ${downScript logs name unit} > $out/source/${name}/down
         ''
     )
     + lib.optionalString ((variantOf unit).startTimeout or null != null) ''
       printf '%d\n' ${toString ((variantOf unit).startTimeout * 1000)} > $out/source/${name}/timeout-up
     ''
-    + lib.optionalString ((variantOf unit).stopTimeout or null != null) ''
-      printf '%d\n' ${toString ((variantOf unit).stopTimeout * 1000)} > $out/source/${name}/timeout-down
+    + lib.optionalString (killTimeoutOf unit != null) ''
+      printf '%d\n' ${toString (killTimeoutOf unit * 1000)} > $out/source/${name}/timeout-kill
+    ''
+    + lib.optionalString (downTimeoutOf unit != null) ''
+      printf '%d\n' ${toString (downTimeoutOf unit * 1000)} > $out/source/${name}/timeout-down
     '';
 
   # Compiles a unit set into a database, so configuration errors fail the build. Used for the
@@ -471,9 +558,17 @@ in
       providers.services.s6-rc.database = database;
 
       providers.services.supportedFeatures = {
-        # `timeout-up` and `timeout-down`, per unit
+        # `timeout-up`, `timeout-down` and `timeout-kill`, per unit - the two clocks s6
+        # distinguishes natively, mapped from stopTimeout/timeoutKill as described at
+        # killTimeoutOf above
         startTimeout = true;
         stopTimeout = true;
+        timeoutKill = true;
+
+        # `./finish`, run by s6-supervise on every exit, and a oneshot's `down`, run by
+        # s6-rc on the way down: both are the supervisor's own files here
+        finish = true;
+        oneshotDown = true;
 
         # No notify. No pidfile: s6-supervise would restart a forking daemon forever.
         readiness = [
@@ -485,7 +580,10 @@ in
         ];
 
         user = true;
-        group = false;
+        # through the s6-envuidgid/s6-applyuidgid chain in asUser: the primary group is
+        # the named one; the supplementary set remains the named user's, which s6 has no
+        # way to replace with another group's set and the contract does not promise
+        group = true;
         path = true;
       };
 

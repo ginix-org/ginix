@@ -114,6 +114,13 @@ in
         # finit can bound stopping (`kill`) but not starting
         startTimeout = false;
         stopTimeout = true;
+        timeoutKill = true;
+
+        # not yet: finit's exec-stop-post runs on stop only, where the contract's finish runs
+        # on every exit, and a oneshot's down has no finit equivalent wired up here. Both are
+        # refused with a warning rather than approximated.
+        finish = false;
+        oneshotDown = false;
 
         # all of them: notify and s6 natively, pidfile through `pidfile`, the rest through the
         # companion task

@@ -23,8 +23,12 @@ rec {
   # Runs a step as its unit's user. `setpriv`, not `su`: no PAM, which may already be stopped.
   asUser =
     unit:
-    if unit.user == null then
+    if unit.user == null && unit.group == null then
       ""
+    else if unit.user == null then
+      # group only: primary group set, supplementary groups left alone - there is no
+      # account whose group set this could be, and shutdown is no place to invent one
+      "${lib.getExe' pkgs.util-linux "setpriv"} --regid ${unit.group} -- "
     else
       "${lib.getExe' pkgs.util-linux "setpriv"} --reuid ${unit.user}"
       + lib.optionalString (unit.group != null) " --regid ${unit.group}"
