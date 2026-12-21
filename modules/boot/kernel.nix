@@ -320,8 +320,19 @@ in
           description = "string, with spaces inside double quotes";
         }
       );
-      default = [ ];
-      description = "Parameters added to the kernel command line.";
+      # panic=120 by default: a kernel panic on a machine nobody is watching - a server, a
+      # router, a laptop closed in another room - otherwise sits at the panic prompt
+      # forever, stranded. Two minutes is long enough to read a backtrace off the console
+      # and short enough to come back. Dropping it takes `lib.mkForce [ ]` on the whole
+      # list, which is the point: it should be a decision, not an omission.
+      default = [ "panic=120" ];
+      description = ''
+        Parameters added to the kernel command line.
+
+        The default is `panic=120` alone, so a panic reboots after two minutes instead of
+        stranding the machine at the panic prompt; override the whole list with
+        `lib.mkForce` to be rid of it.
+      '';
     };
 
     boot.extraModulePackages = lib.mkOption {
