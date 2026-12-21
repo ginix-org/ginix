@@ -35,7 +35,7 @@ in
       description = "the nix daemon is accepting connections";
       requires = [ "nix-daemon" ];
 
-      type.oneshot.command = lib.getExe' pkgs.coreutils "true";
+      type.oneshot.command = lib.getExe' config.programs.coreutils.package "true";
     };
 
     providers.services.tmpfiles.rules = [

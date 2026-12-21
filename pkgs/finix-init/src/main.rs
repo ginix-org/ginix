@@ -329,7 +329,7 @@ fn main() {
 
     let Boot { system, here } = match find_system() {
         Some(b) => b,
-        None => rescue("cannot tell which system to activate: no finix_system= or init= on the kernel command line"),
+        None => rescue("cannot tell which system to activate: no finix_system= or init= on the kernel command line, no FINIX_SYSTEM, and no /run/current-system"),
     };
 
     // through `here`: `system` may not be reachable until the store is mounted
@@ -367,7 +367,7 @@ fn main() {
 
 /// The toplevel, by two paths.
 ///
-/// `system` is its real path, from `finix_system=` or else the directory of `init=`. `here` is
+/// `system` is its real path, resolved by `resolve_system`. `here` is
 /// where it is reachable now: the directory of `init=`. They differ with a tmpfs root until
 /// `mount_all` mounts the store.
 struct Boot {
@@ -375,11 +375,11 @@ struct Boot {
     here: PathBuf,
 }
 
-fn find_system() -> Option<Boot> {
-    let cmdline = fs::read_to_string("/proc/cmdline").ok()?;
-
+/// The two names the kernel command line can give, parsed apart from reading it so the
+/// precedence in `resolve_system` can be tested without a machine.
+fn parse_cmdline(cmdline: &str) -> (Option<PathBuf>, Option<PathBuf>) {
     let mut named = None;
-    let mut from_init: Option<PathBuf> = None;
+    let mut from_init = None;
     for param in cmdline.split_whitespace() {
         if let Some(v) = param.strip_prefix("finix_system=") {
             named.get_or_insert_with(|| PathBuf::from(v));
@@ -388,8 +388,43 @@ fn find_system() -> Option<Boot> {
             from_init = Path::new(v).parent().map(Path::to_path_buf);
         }
     }
+    (named, from_init)
+}
 
-    let system = named.or_else(|| from_init.clone())?;
+/// Which system this boot is, in the order the answers are believed.
+///
+/// The command line first, because the kernel and the bootloader spelling it are this
+/// machine's own boot contract. Then the environment, for a stage 1 that is not the
+/// kernel's to begin with — a foreign initramfs, a container, unkernel's kw-init —
+/// where there may be no finix command line to read at all and whoever execs this
+/// binary is the only one who knows. Then the symlink activation left naming the
+/// running generation, for a hand-off where /run survived the exec.
+fn resolve_system(
+    named: Option<PathBuf>,
+    from_init: Option<PathBuf>,
+    env_system: Option<String>,
+    current_link: Option<PathBuf>,
+) -> Option<PathBuf> {
+    named
+        .or(from_init)
+        .or_else(|| env_system.filter(|v| !v.is_empty()).map(PathBuf::from))
+        .or(current_link)
+}
+
+fn find_system() -> Option<Boot> {
+    let cmdline = fs::read_to_string("/proc/cmdline").ok()?;
+    let (named, from_init) = parse_cmdline(&cmdline);
+
+    let env_system = std::env::var("FINIX_SYSTEM").ok();
+    let current_link = fs::read_link("/run/current-system").ok().map(|target| {
+        if target.is_absolute() {
+            target
+        } else {
+            Path::new("/run").join(target)
+        }
+    });
+
+    let system = resolve_system(named, from_init.clone(), env_system, current_link)?;
     let here = from_init
         .filter(|d| d.join("finix-init.json").exists())
         .unwrap_or_else(|| system.clone());
@@ -465,6 +500,62 @@ fn rescue(why: &str) -> ! {
     say!("the store holds {} entries", count_store());
     loop {
         std::thread::sleep(std::time::Duration::from_secs(3600));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_named_system() {
+        let (named, from_init) = parse_cmdline("console=ttyS0 finix_system=/nix/store/aaa-system quiet");
+        assert_eq!(named, Some(PathBuf::from("/nix/store/aaa-system")));
+        assert_eq!(from_init, None);
+    }
+
+    #[test]
+    fn parses_init_parent() {
+        let (named, from_init) = parse_cmdline("init=/nix/store/aaa-system/init root=/dev/vda");
+        assert_eq!(named, None);
+        assert_eq!(from_init, Some(PathBuf::from("/nix/store/aaa-system")));
+    }
+
+    #[test]
+    fn first_named_system_wins() {
+        let (named, _) = parse_cmdline("finix_system=/first finix_system=/second");
+        assert_eq!(named, Some(PathBuf::from("/first")));
+    }
+
+    #[test]
+    fn resolve_prefers_cmdline_over_env() {
+        let got = resolve_system(
+            Some(PathBuf::from("/named")),
+            Some(PathBuf::from("/initdir")),
+            Some("/env".to_string()),
+            Some(PathBuf::from("/current")),
+        );
+        assert_eq!(got, Some(PathBuf::from("/named")));
+    }
+
+    #[test]
+    fn resolve_falls_back_to_env_then_current() {
+        let got = resolve_system(None, None, Some("/env".to_string()), Some(PathBuf::from("/current")));
+        assert_eq!(got, Some(PathBuf::from("/env")));
+
+        let got = resolve_system(None, None, None, Some(PathBuf::from("/current")));
+        assert_eq!(got, Some(PathBuf::from("/current")));
+    }
+
+    #[test]
+    fn resolve_ignores_empty_env() {
+        let got = resolve_system(None, None, Some(String::new()), Some(PathBuf::from("/current")));
+        assert_eq!(got, Some(PathBuf::from("/current")));
+    }
+
+    #[test]
+    fn resolve_none_when_nothing_names_a_system() {
+        assert_eq!(resolve_system(None, None, None, None), None);
     }
 }
 

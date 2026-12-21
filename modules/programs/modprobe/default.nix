@@ -85,8 +85,11 @@ in
       # Allow the kernel to find our wrapped modprobe (which searches
       # in the right location in the Nix store for kernel modules).
       # We need this when the kernel (or some module) auto-loads a
-      # module.
-      echo ${lib.getExe' pkgs.kmod "modprobe"} > /proc/sys/kernel/modprobe
+      # module. A kernel built without modules has no such sysctl at
+      # all, and there is nothing for it to find.
+      if [ -e /proc/sys/kernel/modprobe ]; then
+        echo ${lib.getExe' pkgs.kmod "modprobe"} > /proc/sys/kernel/modprobe
+      fi
     '';
   };
 }
