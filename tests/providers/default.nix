@@ -119,4 +119,12 @@ lib.mapAttrs (_: row backends) core
 // perBackend
 // {
   inherit graph;
+
+  # the vendored s6-rc-update, driven directly against a live
+  # directory. See core/s6rc-update.nix for why not through a switch.
+  s6rc-update = mkTest (
+    import ./core/s6rc-update.nix {
+      inherit lib pkgs testLib;
+    }
+  );
 }

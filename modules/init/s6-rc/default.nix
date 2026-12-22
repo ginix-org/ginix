@@ -16,10 +16,11 @@ let
   readinessOf = unit: lib.head (lib.attrNames (variantOf unit).readiness);
   commandOf = unit: (variantOf unit).command or null;
 
-  s6rc = pkgs.s6-rc;
+  s6rc = pkgs.callPackage ../../../pkgs/s6-rc { };
 
-  # s6-rc dependencies bind lifetimes: stopping or restarting a unit restarts what depends on it.
-  # A switch brings everything back up afterwards, so dependants restart rather than stay down.
+  # s6-rc dependencies bind lifetimes: stopping or restarting a unit restarts what depends
+  # on it, and a switch brings everything back up afterwards. pkgs/s6-rc patches out
+  # stock s6-rc-update's restart propagation to still-up dependents of new services.
   dependencies = unit: lib.concatMapStrings (dep: "${dep}\n") unit.requires;
 
   readinessLib = import ../../providers/services/readiness.nix {

@@ -1,0 +1,52 @@
+s6-rc-update: do not restart a service for a dependency that is not up
+
+Dependencies order starts; stock s6-rc-update restarts still-up
+dependents, bouncing unrelated units. The caller must bring the
+dependency up itself - standalone s6-rc-update will not.
+Against s6-rc 0.7.0.0.
+
+--- a/src/s6-rc/s6-rc-update.c
++++ b/src/s6-rc/s6-rc-update.c
+@@ -65,7 +65,6 @@
+      8 -> is a conversion target
+     16 -> changed names
+     32 -> is up after closure (i.e. includes new deps)
+-   128 -> depends on a new service, has to be restarted
+  */
+ 
+ static inline void parse_line (stralloc *sa, char const *s, size_t slen, unsigned int *newnames, unsigned char *oldstate, cdb const *oldc, s6rc_db_t const *olddb)
+@@ -219,7 +233,6 @@
+ 
+   for (;;)
+   {
+-    int done = 1 ;
+     unsigned int i = newn ;
+     while (i--) newstate[i] &= 28 ;
+ 
+@@ -254,23 +267,10 @@
+     }
+ 
+ 
+-   /*
+-     Check for new dependencies. If a new service is still up but depends on a
+-     new service that is not, it has to be restarted. Mark the old service for
+-     restart and loop until there are no new dependencies.
+-   */
++   /* Do not restart a still-up service whose dependency is not up:
++      dependencies order starts only. The caller must bring it up. */
+ 
+-    s6rc_graph_closure(newdb, newstate, 5, 1) ;
+-    i = newn ;
+-    while (i--) if ((newstate[i] & 33) == 32)
+-    {
+-      done = 0 ;
+-      newstate[i] |= 128U ;
+-    }
+-    if (done) break ;
+-    s6rc_graph_closure(newdb, newstate, 7, 0) ;
+-    i = newn ;
+-    while (i--) if ((newstate[i] & 129U) == 129U) oldstate[invimage[i]] |= 4 ;
++    break ;
+   }
+ }
+ 
