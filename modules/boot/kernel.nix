@@ -320,8 +320,10 @@ in
           description = "string, with spaces inside double quotes";
         }
       );
-      default = [ ];
-      description = "Parameters added to the kernel command line.";
+      # panic=120: reboot 2 min after a panic instead of stranding at the prompt.
+      # Remove with `lib.mkForce [ ]` on the whole list.
+      default = [ "panic=120" ];
+      description = "Parameters added to the kernel command line. Default: `panic=120`.";
     };
 
     boot.extraModulePackages = lib.mkOption {
