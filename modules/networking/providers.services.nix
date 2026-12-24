@@ -7,9 +7,14 @@
 }:
 {
   config = {
+    system.commands.setHostname = {
+      linux = "${lib.getExe' pkgs.nettools "hostname"} -F /etc/hostname";
+      freebsd = "${lib.getExe' pkgs.freebsd.bin "hostname"} ${config.networking.hostName}";
+    };
+
     providers.services.units.set-hostname = {
       description = "apply the configured hostname";
-      type.oneshot.command = "${lib.getExe' pkgs.nettools "hostname"} -F /etc/hostname";
+      type.oneshot.command = config.system.run.setHostname;
 
       # no requires; units that use the hostname (the logger, mDNS) require this
     };

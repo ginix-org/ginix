@@ -23,11 +23,20 @@ in
   };
 
   config = lib.mkIf cfg.mountFilesystems {
+    # Missing mount points are created: on a tmpfs root nothing else makes them.
+    system.commands.mountAll = {
+      linux = "${lib.getExe' pkgs.util-linux "mount"} -a -o X-mount.mkdir";
+      freebsd = pkgs.writeShellScript "mount-all" ''
+        ${lib.getExe' pkgs.coreutils "mkdir"} -p ${
+          lib.escapeShellArgs (map (fs: fs.mountPoint) (lib.attrValues config.fileSystems))
+        }
+        exec ${lib.getExe' pkgs.freebsd.mount "mount"} -a
+      '';
+    };
+
     providers.services.units.mount-filesystems = {
       description = "mount the remaining filesystems";
-      # X-mount.mkdir: create missing mount points, as systemd's mount units do. On a tmpfs
-      # root nothing else makes them, and `mount -a` would skip the entry with an error.
-      type.oneshot.command = "${lib.getExe' pkgs.util-linux "mount"} -a -o X-mount.mkdir";
+      type.oneshot.command = config.system.run.mountAll;
     };
   };
 }

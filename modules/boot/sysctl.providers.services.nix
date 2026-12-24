@@ -19,14 +19,20 @@ in
   config = {
     environment.etc."sysctl.d/60-harmonix.conf".source = sysctlConf;
 
+    # both skip keys the kernel lacks, so one does not fail the unit
+    system.commands.applySysctl = {
+      linux = "${pkgs.procps}/bin/sysctl -e -p ${sysctlConf}";
+      freebsd = "${pkgs.freebsd.sysctl}/bin/sysctl -i -f ${sysctlConf}";
+    };
+
     providers.services.units.sysctl = {
       description = "apply kernel variables";
 
       # no requires; daemons that read a value it sets require this unit
 
       # The generated file, not `environment.etc`, where most backends put the unit itself
-      # (infinite recursion). `-e` so a key the kernel lacks does not fail the unit.
-      type.oneshot.command = "${pkgs.procps}/bin/sysctl -e -p ${sysctlConf}";
+      # (infinite recursion).
+      type.oneshot.command = config.system.run.applySysctl;
     };
   };
 }
