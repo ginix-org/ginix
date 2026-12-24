@@ -38,6 +38,10 @@
     { nodes }:
     let
       initrd = nodes.machine.config.providers.services.initrd;
+
+      # the program above the units, where it is not the backend's name: s6-rc only asks its
+      # supervision tree to start them
+      program = { s6-rc = "s6-svscan"; }.${initrd.backend} or initrd.backend;
     in
     ''
       machine.start()
@@ -47,7 +51,7 @@
 
       with subtest("${initrd.backend} ran the initrd's units, and their state moved along with /run"):
           print(machine.succeed("cat /run/initrd-ancestry"))
-          machine.succeed("grep -qx ${initrd.backend} /run/initrd-ancestry")
+          machine.succeed("grep -qx ${program} /run/initrd-ancestry")
 
       machine.shutdown()
     '';

@@ -14,6 +14,7 @@ let
     "dinit"
     "dinit-under-s6-rc"
     "harmonix-rc-under-dinit"
+    "s6-rc"
   ];
 
   tests = {
