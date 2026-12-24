@@ -45,6 +45,7 @@
         {
           s6-rc = "s6-svscan";
           runit = "runsv";
+          perp = "perpd";
         }
         .${initrd.backend} or initrd.backend;
     in
