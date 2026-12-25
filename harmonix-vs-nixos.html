@@ -51,7 +51,7 @@
   <span class="p">};</span>
 <span class="p">}</span>
 </code></pre>
-<p>Finit cannot supervise a user's services. To run them, set <code>providers.services.user.backend</code> to an implementation that can: <code>dinit</code>, <code>runit</code>, <code>s6-rc</code> or <code>systemd</code>. It may differ from the system's.</p>
+<p>Finit cannot supervise a user's services. To run them, set <code>providers.services.user.backend</code> to an implementation that can: <code>dinit</code>, <code>harmonix-rc</code>, <code>openrc</code>, <code>perp</code>, <code>runit</code>, <code>s6-rc</code> or <code>systemd</code>. It may differ from the system's.</p>
 <h2 id="modules">Modules <a class="header-anchor" href="#modules">#</a></h2>
 <p>By default, NixOS and all of its modules are automatically imported into the global configuration attribute set. A benefit to this approach is that users do not need to maintain a list of module imports, but this comes at a significant cost to evaluation times. Harmonix opts for a minimal set of defaults, requiring the end user to either maintain their own import list or to configure and enable a configuration profile. As a result, harmonix evaluation times are much faster in comparison to similarly configured NixOS systems.</p>
 <p>Harmonix exposes modules not imported by default through the <code>modules</code> parameter. It is the equivalent to NixOS's builtin <code>modulesPath</code> attribute. Here is a functional example to illustrate the difference between enabling and configuring a NixOS module compared to a harmonix module.</p>
