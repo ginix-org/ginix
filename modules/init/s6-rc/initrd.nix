@@ -47,24 +47,26 @@ let
   live = "/run/initrd-s6-rc";
   scanDir = "/run/initrd-s6-rc-service";
 
-  # s6-rc-init needs a running s6-svscan, so it runs once the scanner's control fifo appears
+  # s6-rc-init needs s6-svscan accepting commands, which it reports with a newline on `-d`; a
+  # fifo hands it over
+  ready = "/run/initrd-s6-svscan.ready";
   child = pkgs.writeScript "s6-rc-initrd" ''
     #!/bin/sh
     set -e
     PATH=${pkgs.s6}/bin:${s6rc}/bin:${pkgs.execline}/bin:/bin:/sbin
     export PATH
 
-    mkdir -p ${scanDir}/.s6-svscan
+    mkdir -p ${scanDir}
+    rm -f ${ready}
+    mkfifo ${ready}
     (
-      while [ ! -p ${scanDir}/.s6-svscan/control ]; do
-        sleep 0.05
-      done
-
+      read -r _ < ${ready}
+      rm -f ${ready}
       s6-rc-init -c ${database}/db -l ${live} ${scanDir}
       exec s6-rc -l ${live} -v2 -up change everything
     ) &
 
-    exec s6-svscan ${scanDir}
+    exec s6-svscan -d 3 ${scanDir} 3>${ready}
   '';
 
   # every unit down in dependency order, then the scanner exits
