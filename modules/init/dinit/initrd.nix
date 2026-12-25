@@ -24,8 +24,21 @@ let
     # without a logger, output goes to the console
     unlogged.options = [ "shares-console" ];
 
-    # a prompt holds the console until it is done
-    extra = name: _: lib.optionalAttrs (lib.elem name cfg.console) { options = [ "runs-on-console" ]; };
+    # A prompt holds the console until it is done. Stopping cancels a oneshot still starting, as
+    # the other backends do; otherwise dinit waits for it, and a coldplug cut off from mdevd
+    # never ends.
+    extra =
+      name: unit:
+      let
+        console = lib.elem name cfg.console;
+        logged = (cfg.log.commands.${name} or null) != null;
+        oneshot = kindOf unit == "oneshot";
+      in
+      lib.optionalAttrs (console || oneshot) {
+        options =
+          (if console then [ "runs-on-console" ] else lib.optional (!logged) "shares-console")
+          ++ lib.optional oneshot "start-interruptible";
+      };
 
     # dinit runs a command as an argv, not through a shell. A oneshot that fails opens the rescue
     # shell. The initramfs has no store paths for `path`: its packages are on the initramfs PATH.
@@ -37,6 +50,8 @@ let
         toString (
           pkgs.writeScript "${name}-or-rescue" ''
             #!/bin/sh
+            # cancelled, not failed
+            trap 'exit 130' INT
             (
             ${(variantOf unit).command}
             ) || exec ${cfg.failureCommand} ${lib.escapeShellArg "${name} failed"}
@@ -61,10 +76,11 @@ let
     exec ${dinit}/bin/dinit -s -o -p ${socket} -d /etc/dinit.d -t boot
   '';
 
-  # dinitctl may return before dinit exits; wait up to a minute for it
+  # dinitctl waits as long as dinit runs, so wait beside it, at most a minute; harmonix-initrd
+  # ends what is left
   stop = pkgs.writeScript "dinit-initrd-stop" ''
     #!/bin/sh
-    ${dinit}/bin/dinitctl -p ${socket} shutdown || :
+    ${dinit}/bin/dinitctl -p ${socket} shutdown &
     pid=$(cat ${pidFile})
     i=0
     while [ $i -lt 600 ] && kill -0 "$pid" 2>/dev/null; do

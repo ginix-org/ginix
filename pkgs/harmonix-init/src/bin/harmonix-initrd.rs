@@ -206,9 +206,17 @@ fn reap_all() -> Vec<i32> {
 /// Stop the supervisor's units, then end every process left: the supervisor itself, and
 /// anything a unit left behind. Nothing may keep the initramfs busy.
 fn stop(config: &Config) {
+    // Reap while it runs: a supervisor that exits must be gone, not a zombie the stop command
+    // still sees.
     match shell(&config.stop).spawn() {
-        Ok(mut c) => {
-            let _ = c.wait();
+        Ok(c) => {
+            let stopper = c.id() as i32;
+            loop {
+                let pid = unsafe { libc::waitpid(-1, std::ptr::null_mut(), 0) };
+                if pid == stopper || pid < 0 {
+                    break;
+                }
+            }
         }
         Err(e) => say!("cannot stop the supervisor: {e}"),
     }
