@@ -51,7 +51,7 @@
 
       environment.systemPackages = [
         pkgs.s6
-        pkgs.s6-rc
+        (pkgs.callPackage ../../pkgs/s6-rc { })
       ];
 
       # one choice: what supervises the units is also what the kernel starts

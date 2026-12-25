@@ -16,10 +16,11 @@ let
   readinessOf = unit: lib.head (lib.attrNames (variantOf unit).readiness);
   commandOf = unit: (variantOf unit).command or null;
 
-  s6rc = pkgs.s6-rc;
+  s6rc = pkgs.callPackage ../../../pkgs/s6-rc { };
 
-  # s6-rc dependencies bind lifetimes: stopping or restarting a unit restarts what depends on it.
-  # A switch brings everything back up afterwards, so dependants restart rather than stay down.
+  # s6-rc dependencies bind lifetimes: stopping or restarting a unit restarts what depends
+  # on it, and a switch brings everything back up afterwards. pkgs/s6-rc patches out
+  # stock s6-rc-update's restart propagation to still-up dependents of new services.
   dependencies = unit: lib.concatMapStrings (dep: "${dep}\n") unit.requires;
 
   readinessLib = import ../../providers/services/readiness.nix {
@@ -51,13 +52,32 @@ let
     if kindOf unit == "service" then readinessLib.scriptFor name (variantOf unit).readiness else null;
 
   # `logs`: unit name -> logger argv or null. Only the system tree has loggers.
+
+  # Shared by run/up/down/finish so cleanup sees the unit's PATH/environment.
+  preamble = unit: ''
+    ${lib.optionalString (unit.path != [ ]) "export PATH=${lib.makeBinPath unit.path}:$PATH"}
+    ${lib.concatStringsSep "\n" (
+      lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg v}") unit.environment
+    )}
+  '';
+
+  # `s6-setuidgid user:group` parses only numeric ids, and ids aren't known at build
+  # time (userborn/external accounts) - resolve names at runtime instead. Primary
+  # group is the named one; supplementary groups stay the named user's.
+  asUser =
+    unit:
+    if unit.user == null && unit.group == null then
+      ""
+    else if unit.group == null then
+      "${lib.getExe' pkgs.s6 "s6-setuidgid"} ${unit.user} "
+    else if unit.user != null then
+      "${lib.getExe' pkgs.s6 "s6-envuidgid"} ${unit.user} ${lib.getExe' pkgs.s6 "s6-envuidgid"} -g ${unit.group} ${lib.getExe' pkgs.s6 "s6-applyuidgid"} -Uz "
+    else
+      "${lib.getExe' pkgs.s6 "s6-envuidgid"} root ${lib.getExe' pkgs.s6 "s6-envuidgid"} -g ${unit.group} ${lib.getExe' pkgs.s6 "s6-applyuidgid"} -Uz ";
   runScript =
     logs: name: unit:
     pkgs.writeShellScript "${name}-run" ''
-      ${lib.optionalString (unit.path != [ ]) "export PATH=${lib.makeBinPath unit.path}:$PATH"}
-      ${lib.concatStringsSep "\n" (
-        lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg v}") unit.environment
-      )}
+      ${preamble unit}
       ${lib.optionalString ((logs.${name} or null) != null) ''
         # stdout and stderr to the unit's logger
         exec > >(exec ${lib.escapeShellArgs logs.${name}}) 2>&1
@@ -72,15 +92,69 @@ let
           # the daemon must not inherit it: sysklogd reads an open fd 3 as a passed socket
           exec 3>&-
         ''
-      }exec ${
-        lib.optionalString (unit.user != null) "${lib.getExe' pkgs.s6 "s6-setuidgid"} ${unit.user} "
-      }${commandOf unit}${
+      }exec ${asUser unit}${commandOf unit}${
         # s6 readiness: append the daemon's flag with fd 3 (services only)
         lib.optionalString (
           kindOf unit == "service" && readinessOf unit == "s6" && (variantOf unit).readiness.s6.flag != null
         ) " ${(variantOf unit).readiness.s6.flag} 3"
       }
     '';
+
+  # Shares up's identity/environment: teardown must undo as the unit that set up.
+  downScript =
+    logs: name: unit:
+    pkgs.writeShellScript "${name}-down" ''
+      ${preamble unit}
+      ${lib.optionalString ((logs.${name} or null) != null) ''
+        exec > >(exec ${lib.escapeShellArgs logs.${name}}) 2>&1
+      ''}
+      exec ${asUser unit}${(variantOf unit).down}
+    '';
+
+  # Always exit 0 (hence `|| :` too, in case the shell ever gains `-e`): s6 reads
+  # finish exit 125 as "do not restart", which must not be unit-triggerable. No syslog
+  # redirect: short-lived, output to the catch-all. $3 is normalised to the unit name
+  # (s6 passes the service directory there).
+  finishScript =
+    name: unit:
+    pkgs.writeShellScript "${name}-finish" ''
+      ${preamble unit}
+      SERVICE_EXIT_CODE=$1
+      if [ "$1" -gt 255 ] 2>/dev/null; then SERVICE_EXIT_SIGNAL=$2; else SERVICE_EXIT_SIGNAL=0; fi
+      SERVICE_NAME=${lib.escapeShellArg name}
+      export SERVICE_EXIT_CODE SERVICE_EXIT_SIGNAL SERVICE_NAME
+      ${asUser unit}${(variantOf unit).finish} "$1" "$2" ${lib.escapeShellArg name} "$4" || :
+      exit 0
+    '';
+
+  # timeout-kill = timeoutKill ?? stopTimeout; timeout-down = stopTimeout
+  # ?? timeout-kill+5 (finish grace; 5s is also s6's default finish cap, raised
+  # to timeout-down when finish is set - see unitDir). Neither set, or a set
+  # value of 0: emit neither file - s6's unbounded default. Where both are set
+  # timeout-down never undercuts timeout-kill+5.
+  killTimeoutOf =
+    unit:
+    let
+      v =
+        if (variantOf unit).timeoutKill or null != null then
+          (variantOf unit).timeoutKill
+        else
+          (variantOf unit).stopTimeout or null;
+    in
+    if v == null || v == 0 then null else v;
+
+  downTimeoutOf =
+    unit:
+    let
+      s = (variantOf unit).stopTimeout or null;
+      k = killTimeoutOf unit;
+    in
+    if s != null && s != 0 then
+      if k != null then lib.max s (k + 5) else s
+    else if k != null then
+      k + 5
+    else
+      null;
 
   # one directory per unit, in the source layout s6-rc-compile expects
   unitDir =
@@ -110,16 +184,30 @@ let
             ''
               printf '3\n' > $out/source/${name}/notification-fd
             ''
+        + lib.optionalString ((variantOf unit).finish or null != null) ''
+          ln -s ${finishScript name unit} $out/source/${name}/finish
+        ''
+        # s6 caps finish at 5s unless told otherwise; a transition bound the unit
+        # asked for is the budget its finish may use
+        + lib.optionalString ((variantOf unit).finish or null != null && downTimeoutOf unit != null) ''
+          printf '%d\n' ${toString (downTimeoutOf unit * 1000)} > $out/source/${name}/timeout-finish
+        ''
       else
         ''
           printf '%s\n' ${runScript logs name unit} > $out/source/${name}/up
+        ''
+        + lib.optionalString (((variantOf unit).down or null) != null) ''
+          printf '%s\n' ${downScript logs name unit} > $out/source/${name}/down
         ''
     )
     + lib.optionalString ((variantOf unit).startTimeout or null != null) ''
       printf '%d\n' ${toString ((variantOf unit).startTimeout * 1000)} > $out/source/${name}/timeout-up
     ''
-    + lib.optionalString ((variantOf unit).stopTimeout or null != null) ''
-      printf '%d\n' ${toString ((variantOf unit).stopTimeout * 1000)} > $out/source/${name}/timeout-down
+    + lib.optionalString (killTimeoutOf unit != null) ''
+      printf '%d\n' ${toString (killTimeoutOf unit * 1000)} > $out/source/${name}/timeout-kill
+    ''
+    + lib.optionalString (downTimeoutOf unit != null) ''
+      printf '%d\n' ${toString (downTimeoutOf unit * 1000)} > $out/source/${name}/timeout-down
     '';
 
   # Compiles a unit set into a database, so configuration errors fail the build. Used for the
@@ -417,9 +505,12 @@ in
       providers.services.s6-rc.database = database;
 
       providers.services.supportedFeatures = {
-        # `timeout-up` and `timeout-down`, per unit
+        # timeout-up/down/kill per unit - mapping at killTimeoutOf
         startTimeout = true;
         stopTimeout = true;
+        timeoutKill = true;
+        finish = true;
+        oneshotDown = true;
 
         # No notify. No pidfile: s6-supervise would restart a forking daemon forever.
         readiness = [
@@ -431,7 +522,8 @@ in
         ];
 
         user = true;
-        group = false;
+        # primary group only - see asUser
+        group = true;
         path = true;
       };
 

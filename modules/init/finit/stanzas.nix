@@ -173,7 +173,13 @@ let
       type = "forking";
       pidfile = svc.readiness.waitFor.pidfile.file;
     }
-    // lib.optionalAttrs (svc.stopTimeout != null) { stop-timeout = svc.stopTimeout; };
+    # one clock: stop-timeout is the SIGTERM-to-SIGKILL delay, driven by timeoutKill
+    # where set and by stopTimeout otherwise
+    //
+      lib.optionalAttrs ((if svc.timeoutKill != null then svc.timeoutKill else svc.stopTimeout) != null)
+        {
+          stop-timeout = if svc.timeoutKill != null then svc.timeoutKill else svc.stopTimeout;
+        };
 
   mkTask =
     name: unit:

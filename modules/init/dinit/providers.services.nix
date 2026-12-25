@@ -114,6 +114,14 @@ let
 
   mkBootSide =
     scope: name: unit:
+    let
+      # one clock, as on finit: timeoutKill where set, else stopTimeout
+      killTimeout =
+        if (variantOf unit).timeoutKill or null != null then
+          (variantOf unit).timeoutKill
+        else
+          (variantOf unit).stopTimeout or null;
+    in
     {
       type = typeOf unit;
       depends-ms = map (edgeIn scope) unit.requires;
@@ -132,8 +140,8 @@ let
     // {
       start-timeout = startTimeoutOf unit;
     }
-    // lib.optionalAttrs ((variantOf unit).stopTimeout or null != null) {
-      stop-timeout = (variantOf unit).stopTimeout;
+    // lib.optionalAttrs (killTimeout != null) {
+      stop-timeout = killTimeout;
     };
 
   # units that require nothing depend on the latch
@@ -364,6 +372,11 @@ in
       providers.services.supportedFeatures = {
         startTimeout = true;
         stopTimeout = true;
+        timeoutKill = true;
+
+        # No every-exit hook for finish; no oneshot down.
+        finish = false;
+        oneshotDown = false;
 
         # dinit's `readiness-notification` is not used yet, so no notify or s6
         readiness = [

@@ -351,6 +351,10 @@ in
         # stopping is TERM then KILL on a fixed schedule
         startTimeout = false;
         stopTimeout = false;
+        timeoutKill = false;
+        # runit's ./finish conventions differ and are not wired up here
+        finish = false;
+        oneshotDown = false;
 
         # No notify or s6. No pidfile: runsv would restart a forking daemon forever.
         readiness = [

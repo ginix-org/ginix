@@ -14,6 +14,7 @@ let
     "reloadTriggers"
     "startTimeout"
     "stopTimeout"
+    "timeoutKill"
   ];
 
   # A hash of the unit's contract definition. A switch restarts a unit when it changes. Backends
@@ -26,27 +27,41 @@ let
     let
       kind = lib.head (lib.attrNames unit.type);
       variant = unit.type.${kind};
+
+      # null finish/down/timeoutKill are excluded, so adding those options did not
+      # change every fingerprint - and restart the tree - on the upgrade that added them
+      variantHash = lib.filterAttrs (
+        k: v:
+        !(lib.elem k [
+          "finish"
+          "down"
+        ])
+        || v != null
+      ) (removeAttrs variant lifecycle);
+
+      body = {
+        # Lifecycle options are hashed separately below, in their original shape.
+        # `terminal` and `restartIfChanged` are not hashed.
+        type.${kind} = variantHash;
+
+        inherit (unit)
+          user
+          group
+          environment
+          ;
+        startTimeout = variant.startTimeout or null;
+        stopTimeout = variant.stopTimeout or null;
+        timeoutKill = variant.timeoutKill or null;
+        path = map toString unit.path;
+
+        reloadTriggers = map toString (variant.reloadTriggers or [ ]);
+
+        inherit (unit) requires;
+      };
     in
     builtins.substring 0 16 (
       builtins.hashString "sha256" (
-        builtins.toJSON {
-          # Lifecycle options are hashed separately below, in their original shape.
-          # `terminal` and `restartIfChanged` are not hashed.
-          type.${kind} = removeAttrs variant lifecycle;
-
-          inherit (unit)
-            user
-            group
-            environment
-            ;
-          startTimeout = variant.startTimeout or null;
-          stopTimeout = variant.stopTimeout or null;
-          path = map toString unit.path;
-
-          reloadTriggers = map toString (variant.reloadTriggers or [ ]);
-
-          inherit (unit) requires;
-        }
+        builtins.toJSON (if body.timeoutKill == null then removeAttrs body [ "timeoutKill" ] else body)
       )
     );
 

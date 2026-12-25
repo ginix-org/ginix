@@ -114,6 +114,11 @@ in
         # finit can bound stopping (`kill`) but not starting
         startTimeout = false;
         stopTimeout = true;
+        timeoutKill = true;
+
+        # exec-stop-post is stop-only, so no every-exit finish; no oneshot down.
+        finish = false;
+        oneshotDown = false;
 
         # all of them: notify and s6 natively, pidfile through `pidfile`, the rest through the
         # companion task

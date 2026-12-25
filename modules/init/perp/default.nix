@@ -356,6 +356,9 @@ in
       providers.services.supportedFeatures = {
         startTimeout = false;
         stopTimeout = false;
+        timeoutKill = false;
+        finish = false;
+        oneshotDown = false;
 
         # no pidfile: perp would restart a forking daemon forever
         readiness = [
