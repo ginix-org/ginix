@@ -10,16 +10,9 @@ let
   # the users whose trees dinit supervises
   dinitUsers = cfg.user.usersOf "dinit";
 
-  # Edges are `depends-ms`: the dependency must start once, and may stop later without
-  # affecting this unit. This matches the contract.
+  dinitLib = import ./services.nix { inherit pkgs lib; };
+  inherit (dinitLib) settingsFormat unitFile;
 
-  kindOf = unit: lib.head (lib.attrNames unit.type);
-  variantOf = unit: unit.type.${kindOf unit};
-  readinessOf = unit: lib.head (lib.attrNames (variantOf unit).readiness);
-
-  readinessLib = import ../../providers/services/readiness.nix {
-    inherit pkgs lib;
-  };
   shutdownLib = import ../../providers/services/shutdown.nix { inherit pkgs lib; };
 
   # The running generation's fingerprints, seeded at boot. Not in /etc, which a switch rewrites
@@ -36,57 +29,6 @@ let
       ) cfg.switch.fingerprints
     )
   );
-
-  waitKindOf =
-    unit:
-    if kindOf unit == "service" && readinessOf unit == "waitFor" then
-      lib.head (lib.attrNames (variantOf unit).readiness.waitFor)
-    else
-      null;
-
-  # dinit handles pidfile readiness itself (bgprocess). Other waitFor kinds get a companion
-  # `<name>-ready` unit that waits, and dependants' edges point at it.
-  needsWaitUnit = unit: waitKindOf unit != null && waitKindOf unit != "pidfile";
-  waitNameOf = name: "${name}-ready";
-
-  # An edge to a unit with a companion points at the companion. Looked up in the unit's own tree
-  # (system or a user's), or user edges would skip the wait.
-  edgeIn = scope: dep: if (scope ? ${dep}) && needsWaitUnit scope.${dep} then waitNameOf dep else dep;
-
-  edgeTo = edgeIn enabled;
-
-  # 0 (unlimited) when unset; dinit's own default is 60 seconds
-  startTimeoutOf =
-    unit:
-    let
-      t = (variantOf unit).startTimeout or null;
-    in
-    if t == null then 0 else t;
-
-  typeOf =
-    unit:
-    if kindOf unit == "oneshot" then
-      "scripted"
-    else if waitKindOf unit == "pidfile" then
-      "bgprocess"
-    else
-      "process";
-
-  # dinit has no per-service PATH, so a wrapper sets it. `"$@"` passes on appended arguments,
-  # such as a readiness descriptor.
-  withPath =
-    name: unit: command:
-    if unit.path == [ ] then
-      command
-    else
-      "${pkgs.writeShellScript "${name}-with-path" ''
-        export PATH=${lib.makeBinPath unit.path}:$PATH
-        exec ${command} "$@"
-      ''}";
-
-  commandOf =
-    name: unit:
-    if (variantOf unit) ? command then withPath name unit (variantOf unit).command else null;
 
   # Shutdown units as one ordered script, run as the latch's stop-command. dinit does not
   # reliably order separate stop-commands.
@@ -112,69 +54,12 @@ let
 
   true' = lib.getExe' pkgs.coreutils "true";
 
-  mkBootSide =
-    scope: name: unit:
-    {
-      type = typeOf unit;
-      depends-ms = map (edgeIn scope) unit.requires;
-
-      # started through `default` (waits-for), so one failing unit does not fail the boot
-      default = true;
-    }
-    // lib.optionalAttrs (commandOf name unit != null) { command = commandOf name unit; }
-
-    // lib.optionalAttrs (unit.user != null) { run-as = unit.user; }
-    // lib.optionalAttrs (unit.environment != { }) { inherit (unit) environment; }
-    // lib.optionalAttrs (waitKindOf unit == "pidfile") {
-      pid-file = (variantOf unit).readiness.waitFor.pidfile.file;
-    }
-    # always set; see startTimeoutOf
-    // {
-      start-timeout = startTimeoutOf unit;
-    }
-    // lib.optionalAttrs ((variantOf unit).stopTimeout or null != null) {
-      stop-timeout = (variantOf unit).stopTimeout;
-    };
-
-  # units that require nothing depend on the latch
-  mkSystemUnit =
-    name: unit:
-    mkBootSide enabled name unit
-    # output through dinit's pipe to `<name>-log`, started first so nothing is lost
-    // lib.optionalAttrs (cfg.log.commands.${name} != null) {
-      log-type = "pipe";
-      waits-for = [ "${name}-log" ];
-    }
-    // lib.optionalAttrs (unit.requires == [ ]) {
-      depends-on = [ latchName ];
-    };
-
   # ---- the user role ----
   #
   # Each user's session starts its own dinit instance, with any PID 1.
-  settingsFormat = import ./format.nix { inherit pkgs lib; };
-
-  # env-file format: unquoted `NAME=value` lines
-  envFormat = pkgs.formats.keyValue {
-    mkKeyValue = k: v: "${k}=${toString v}";
-  };
-
-  # A unit's file. `environment` becomes an env-file named `envName`, and `default` is a link
-  # in default.d, not a key: dinit exits on keys it does not know.
-  unitFile =
-    envName: name: unit:
-    settingsFormat.generate name (
-      builtins.removeAttrs unit [
-        "environment"
-        "default"
-      ]
-      // lib.optionalAttrs ((unit.environment or { }) != { }) {
-        env-file = envFormat.generate envName unit.environment;
-      }
-    );
-
   userDir = user: "dinit-user/${user}";
   socketDir = user: "/run/user-services/${user}";
+
   # Each unit's state via `dinitctl status`, not list's undocumented glyphs. `sockArgs` picks
   # the system or a user's instance.
   statusScript =
@@ -203,104 +88,47 @@ let
 
   # A user's unit files, plus a `boot` root that only waits-for them, so one failing unit does
   # not fail the session.
+  # A user's unit files, plus a `boot` root that only waits-for them, so one failing unit does
+  # not fail the session.
   userFiles =
     user: u:
-    lib.mapAttrs' (
-      name: unit:
-      lib.nameValuePair "${userDir user}/${name}" {
-        source = unitFile "${user}-${name}.env" name (
-          mkBootSide u.units name unit
-          // (
-            if u.log.commands.${name} != null then
-              # output through dinit's pipe to `<name>-log`, started first so nothing is lost
-              {
-                log-type = "pipe";
-                waits-for = [ "${name}-log" ];
-              }
-            else
-              # Keep output in memory (dinit's default discards it). Read with
-              # `dinitctl catlog <unit>`. Lasts as long as the session.
-              {
-                log-type = "buffer";
-                # the default 4k wraps too soon
-                log-buffer-size = 65536;
-              }
-          )
-        );
-      }
-    ) u.units
+    lib.mapAttrs'
+      (
+        name: service:
+        lib.nameValuePair "${userDir user}/${name}" {
+          source = unitFile "${user}-${name}.env" name service;
+        }
+      )
+      (
+        dinitLib.servicesFor {
+          inherit (u) units;
+          logCommands = u.log.commands;
 
-    # each logged unit's logger, fed its output through dinit's pipe
-    // lib.mapAttrs' (
-      name: argv:
-      lib.nameValuePair "${userDir user}/${name}-log" {
-        source = settingsFormat.generate "${name}-log" {
-          type = "process";
-          command = lib.escapeShellArgs argv;
-          consumer-of = name;
-          # after the unit's requires, as the unit waits: one of them may mount where the logger
-          # writes
-          depends-ms = map (edgeIn u.units) u.units.${name}.requires;
-        };
-      }
-    ) (lib.filterAttrs (_: argv: argv != null) u.log.commands)
-
-    # readiness companions; see needsWaitUnit
-    // lib.mapAttrs' (
-      name: unit:
-      lib.nameValuePair "${userDir user}/${waitNameOf name}" {
-        source = settingsFormat.generate (waitNameOf name) {
-          type = "scripted";
-          command = "${readinessLib.scriptFor name (variantOf unit).readiness}";
-          start-timeout = startTimeoutOf unit;
-          depends-ms = [ name ];
-        };
-      }
-    ) (lib.filterAttrs (_: needsWaitUnit) u.units)
-
+          # Keep output in memory (dinit's default discards it). Read with `dinitctl catlog
+          # <unit>`. Lasts as long as the session.
+          unlogged = {
+            log-type = "buffer";
+            # the default 4k wraps too soon
+            log-buffer-size = 65536;
+          };
+        }
+      )
     // {
-      # every unit and companion
-      "${userDir user}/boot".source = settingsFormat.generate "boot" {
-        type = "internal";
-        waits-for =
-          lib.attrNames u.units
-          ++ map waitNameOf (lib.attrNames (lib.filterAttrs (_: needsWaitUnit) u.units));
-      };
+      "${userDir user}/boot".source = dinitLib.bootFor u.units;
     };
 
   # every file in /etc/dinit.d, but `boot` and `default`
   systemUnits =
-    lib.mapAttrs mkSystemUnit enabled
+    dinitLib.servicesFor {
+      units = enabled;
+      logCommands = cfg.log.commands;
+
+      # units that require nothing depend on the latch
+      extra = _: unit: lib.optionalAttrs (unit.requires == [ ]) { depends-on = [ latchName ]; };
+    }
     // {
       ${latchName} = latch;
-    }
-
-    # each logged unit's logger, fed its output through dinit's pipe
-    // lib.mapAttrs' (
-      name: argv:
-      lib.nameValuePair "${name}-log" {
-        type = "process";
-        command = lib.escapeShellArgs argv;
-        consumer-of = name;
-        default = true;
-
-        # after the unit's requires, as the unit waits: one of them may mount where the logger
-        # writes
-        depends-ms = map (edgeIn enabled) enabled.${name}.requires;
-      }
-    ) (lib.filterAttrs (name: argv: argv != null && enabled ? ${name}) cfg.log.commands)
-
-    # readiness companions; see needsWaitUnit
-    // lib.mapAttrs' (
-      name: unit:
-      lib.nameValuePair (waitNameOf name) {
-        type = "scripted";
-        command = "${readinessLib.scriptFor name (variantOf unit).readiness}";
-        start-timeout = startTimeoutOf unit;
-        depends-ms = [ name ];
-        default = true;
-      }
-    ) (lib.filterAttrs (_: needsWaitUnit) enabled);
+    };
 
 in
 {
@@ -358,9 +186,6 @@ in
     })
 
     (lib.mkIf (cfg.backend == "dinit") {
-      # no initrd mode of its own yet
-      providers.services.initrd.backend = lib.mkDefault "harmonix-rc";
-
       providers.services.supportedFeatures = {
         startTimeout = true;
         stopTimeout = true;

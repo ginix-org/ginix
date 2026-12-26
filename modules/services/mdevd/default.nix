@@ -333,12 +333,12 @@ in
       mdevd = {
         description = "device event daemon (mdevd)";
         requires = [ "kernel-modules" ];
-        type.service = {
+        # the initramfs has mdevd, rm and sleep on its PATH
+        type.service = import ./readiness.nix { inherit pkgs lib; } {
+          supported = config.providers.services.initrd.supportedFeatures.readiness;
+          file = "/run/initrd-mdevd.ready";
+          bin = "";
           command = "mdevd -O 2";
-          readiness = [
-            { s6.flag = "-D"; }
-            "fork"
-          ];
         };
       };
 

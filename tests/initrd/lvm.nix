@@ -3,6 +3,8 @@
   pkgs,
   lib,
   backend,
+  initrd ? null,
+  row ? backend,
   ...
 }:
 let
@@ -46,11 +48,10 @@ let
   );
 in
 {
-  name = "initrd.lvm-${backend}";
+  name = "initrd.lvm-${row}";
 
   nodes.machine = {
-    imports = [ (import ../modules-vm/base.nix { inherit backend; }) ];
-    boot.initrd.enable = true;
+    imports = [ (import ./machine.nix { inherit backend initrd; }) ];
     virtualisation.qemu.rootImage = "${image}/disk.img";
 
     fileSystems."vg" = {

@@ -1,5 +1,5 @@
-# Stage 1, once per initrd PID 1: finit as `self`, and harmonix-initrd hosting harmonix-rc (dinit
-# has no initrd mode, so its initrd falls back to harmonix-rc).
+# Stage 1, once per initrd service manager. A row runs its manager in the initrd and on the
+# system; `<initrd>-under-<system>` runs one in the initrd and another on the system.
 #
 #   nix-build tests -A initrd.luks.dinit
 {
@@ -9,9 +9,11 @@
   ...
 }:
 let
-  backends = [
+  rows = [
     "finit"
     "dinit"
+    "dinit-under-s6-rc"
+    "harmonix-rc-under-dinit"
   ];
 
   tests = {
@@ -21,10 +23,23 @@ let
     lvm = ./lvm.nix;
   };
 
-  row =
+  argsOf =
+    row:
+    let
+      parts = lib.splitString "-under-" row;
+    in
+    if lib.length parts == 2 then
+      {
+        initrd = lib.head parts;
+        backend = lib.last parts;
+      }
+    else
+      { backend = row; };
+
+  testsOf =
     file:
     lib.recurseIntoAttrs (
-      lib.genAttrs backends (backend: mkTest (import file { inherit pkgs lib backend; }))
+      lib.genAttrs rows (row: mkTest (import file ({ inherit pkgs lib row; } // argsOf row)))
     );
 in
-lib.mapAttrs (_: row) tests
+lib.mapAttrs (_: testsOf) tests

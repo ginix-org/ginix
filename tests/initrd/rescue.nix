@@ -3,14 +3,15 @@
 {
   lib,
   backend,
+  initrd ? null,
+  row ? backend,
   ...
 }:
 {
-  name = "initrd.rescue-${backend}";
+  name = "initrd.rescue-${row}";
 
   nodes.machine = {
-    imports = [ (import ../modules-vm/base.nix { inherit backend; }) ];
-    boot.initrd.enable = true;
+    imports = [ (import ./machine.nix { inherit backend initrd; }) ];
     boot.initrd.emergencyAccess = true;
 
     # no such disk

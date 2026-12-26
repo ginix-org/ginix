@@ -6,7 +6,7 @@
 {
   imports = [
     ./providers.services.nix
-    ../harmonix-rc/initrd.nix
+    ./initrd.nix
     (lib.mkRenamedOptionModule [ "dinit" ] [ "init" "dinit" ])
   ];
 
