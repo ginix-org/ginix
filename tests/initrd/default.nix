@@ -16,6 +16,7 @@ let
     "harmonix-rc-under-dinit"
     "s6-rc"
     "runit"
+    "perp-under-sinit"
   ];
 
   tests = {
