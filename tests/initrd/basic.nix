@@ -39,9 +39,14 @@
     let
       initrd = nodes.machine.config.providers.services.initrd;
 
-      # the program above the units, where it is not the backend's name: s6-rc only asks its
-      # supervision tree to start them
-      program = { s6-rc = "s6-svscan"; }.${initrd.backend} or initrd.backend;
+      # the program above the units, where it is not the backend's name: these leave them to
+      # their supervisors
+      program =
+        {
+          s6-rc = "s6-svscan";
+          runit = "runsv";
+        }
+        .${initrd.backend} or initrd.backend;
     in
     ''
       machine.start()
