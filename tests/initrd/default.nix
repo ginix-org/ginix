@@ -17,6 +17,7 @@ let
     "s6-rc"
     "runit"
     "perp-under-sinit"
+    "openrc"
   ];
 
   tests = {
